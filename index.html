@@ -460,7 +460,7 @@ let MODO = 'catalogo';
 let CATALOGO = [], CAND = [];
 let fichas = [];              // fichas materializadas (permite editarlas)
 let quitados = new Set();
-let horaSel = 'todas', filtro = 'todos', zkey = null, edUid = null, edTxt0 = null;
+let horaSel = 'todas', filtro = 'todos', verSinPlan = false, zkey = null, edUid = null, edTxt0 = null;
 let ultimoBorrado = null, toastT = null, refT = null, yaCargo = false, nLibre = 0;
 let sesionCaida = false;      // la última lectura falló por sesión, no por red
 let zen = false;              // sin barra de arriba ni pie: todo el alto para las fichas
@@ -661,6 +661,7 @@ function desdeCatalogo(json){
     profesional: c.profesional || '', objetivo: (c.plan && c.plan.objetivo) || '',
     plan: (c.plan && c.plan.nombre) || '', hora: '',
     hp: c.hp ? {deporte: c.hp.deporte || '', actual: c.hp.actual || null} : null,
+    sinPlan: c.sinPlan === true,   // v27: lo decide el CMS; sin la marca se ve como siempre
     sesiones: ponerRotulos((c.sesiones || []).map((s, j) => ({
       id: String(s.id ?? (i+'-'+j)), etiqueta: s.etiqueta || ('Sesión ' + (j+1)),
       titulo: s.titulo || '', hecha: !!s.hecha, bloques: limpiaBloques(s.bloques),
@@ -1335,13 +1336,20 @@ function listar(){
   if (ES_TV) return;
   const q = $('#q').value.trim().toLowerCase();
   const puestos = new Set(fichas.map(f => f.cli.id));
-  const libres = CATALOGO.filter(c => !puestos.has(c.id))
+  const todos = CATALOGO.filter(c => !puestos.has(c.id))
     .filter(c => filtro === 'todos' || c.tipo === filtro)
     .filter(c => horaSel === 'todas' || !c.hora || c.hora === horaSel)
     .filter(c => !q || c.nombre.toLowerCase().includes(q) || (c.objetivo||'').toLowerCase().includes(q)
                  || (c.hp && (q === 'hp' || (q.length >= 4 && 'high performance'.includes(q)))))
     .sort((a,b) => (a.hora||'').localeCompare(b.hora||'') || a.nombre.localeCompare(b.nombre));
-  $('#shList').innerHTML = libres.length ? libres.map(c => {
+  /* v27: quien no tiene plan vigente queda detrás de un botón (Daniela, 30-nov):
+     proyectar marca asistencia, y abrir a la persona equivocada la anotaba. */
+  const ocultos = todos.filter(c => c.sinPlan).length;
+  const libres = todos.filter(c => verSinPlan ? c.sinPlan : !c.sinPlan);
+  const boton = verSinPlan
+    ? `<button class="undo" data-sinplan style="margin:10px 12px">← Volver a los clientes con plan vigente</button>`
+    : ocultos ? `<button class="undo" data-sinplan style="margin:10px 12px">Sin plan vigente (${ocultos})</button>` : '';
+  $('#shList').innerHTML = (verSinPlan ? boton : '') + (libres.length ? libres.map(c => {
     const ses = c.sesiones.filter(s => s.bloques.length);
     return `<div class="row ${c.tipo==='kinesiologia'?'kin':'ent'}">
       <span class="pill"></span>${c.hora?`<span class="hr">${esc(c.hora)}</span>`:''}
@@ -1351,9 +1359,10 @@ function listar(){
       ${c.tipo !== 'kinesiologia' && ses.some(s => s.hecha)
         ? `<button class="undo" data-desmarcar="${esc(c.id)}" title="Dejar sin marcar las sesiones de ${esc(c.nombre)} — el total del período se mantiene">↺</button>`
         : ''}
-    </div>`; }).join('') : `<div class="vacio">No hay clientes que coincidan.</div>`;
+    </div>`; }).join('') : `<div class="vacio">No hay clientes que coincidan.</div>`) + (verSinPlan ? '' : boton);
 }
 function abrirBuscador(){
+  verSinPlan = false;
   $('#shSub').textContent = `${fichas.length} de ${cap()} fichas en pantalla · ${CATALOGO.length} clientes con plan`;
   $('#fuenteTxt').innerHTML = $('#connTxt').innerHTML;
   $('#dotf').className = $('#conn .dotf').className;
@@ -1487,8 +1496,12 @@ if (!ES_TV){
     if (e.target.closest('#slotAdd')) return abrirBuscador();
     const des = e.target.closest('[data-desmarcar]');
     if (des){ e.stopPropagation(); return desmarcarSesiones(des.dataset.desmarcar); }
+    if (e.target.closest('#shList [data-sinplan]')){ verSinPlan = !verSinPlan; listar(); $('#shList').scrollTop = 0; return; }
     const add = e.target.closest('#shList [data-cid]');
-    if (add){ agregar(add.dataset.cid, add.dataset.sid); if (fichas.length >= cap()) cerrarBuscador(); return; }
+    if (add){
+      const quien = CATALOGO.find(c => c.id === add.dataset.cid);
+      if (quien && quien.sinPlan && !confirm(`${quien.nombre} no tiene plan vigente.\n\n¿Es la persona correcta? Al proyectar se le marca asistencia.\n\nAvísale a Daniela.`)) return;
+      agregar(add.dataset.cid, add.dataset.sid); if (fichas.length >= cap()) cerrarBuscador(); return; }
     const sw = e.target.closest('#zcard [data-cid]');
     if (sw){ agregar(sw.dataset.cid, sw.dataset.sid); zclose(); return; }
     const card = e.target.closest('#board .card, #boardKine .card');
