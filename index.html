@@ -305,6 +305,19 @@
      El TV solo muestra planificaciones. Nunca el buscador,
      nunca el editor, nunca los botones de la profesional. */
   body.tv .btn,body.tv .conn,body.tv .horas,body.tv .hint,body.tv .clock,
+  /* Sin reserva: el coach dice si vino (solo en el computador) */
+  #sinres{position:fixed;right:16px;bottom:16px;z-index:75;display:flex;flex-direction:column;gap:8px;max-width:420px}
+  #sinres:empty{display:none}
+  .sr{background:#2B2B28;border:1px solid var(--line);border-left:6px solid #E0B400;border-radius:8px;padding:10px 12px;color:var(--txt);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  .sr.debe{border-left-color:#E5484D}
+  .sr b{color:var(--blanco);font-size:15px}
+  .sr .sr-t{color:var(--txt-2);margin:3px 0 8px}
+  .sr.debe .sr-t{color:#FF9A9C}
+  .sr button{border:0;border-radius:6px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;margin-right:8px}
+  .sr .si{background:var(--lima);color:#12120F}
+  .sr .no{background:#4A4A45;color:var(--blanco)}
+  .sr button:disabled{opacity:.5;cursor:default}
+  body.tv #sinres{display:none !important}
   body.tv .c-acc,body.tv .ov,body.tv #zoom,body.tv #toast,body.tv .zclose{display:none !important}
   body.tv header{padding:6px 20px;gap:20px}
   body.tv .logo{height:46px}
@@ -418,6 +431,7 @@ movilidad de cadera x20
 <div id="zoom"><div class="zcard" id="zcard"></div></div>
 <button class="zclose" id="zclose">✕</button>
 <button id="zenSalir" title="Volver a mostrar la barra">▤ barras (Z)</button>
+<div id="sinres" aria-live="polite"></div>
 <div id="toast"><span id="toastTxt"></span><button id="toastBtn">Deshacer</button></div>
 
 <!-- La configuración vive aparte, en config.js. Ese archivo se edita una vez
@@ -999,9 +1013,9 @@ function agregar(cid, sid){
   const prev = fichas.findIndex(f => f.cli.id === cid);
   if (prev < 0 && fichas.length >= cap()){ toast(`Pantalla llena (${cap()})`, true); return; }
   quitados.delete(cid);
-  if (prev >= 0){ const {uid: u, desde, asis} = fichas[prev]; fichas.splice(prev, 1);
+  if (prev >= 0){ const {uid: u, desde, asis, sr} = fichas[prev]; fichas.splice(prev, 1);
                   nuevaFicha(c.cliente, c.sesion); const f = fichas.pop(); f.uid = u;
-                  f.desde = desde; f.asis = asis; fichas.splice(prev, 0, f); }   // cambiar de día no reinicia el tiempo
+                  f.desde = desde; f.asis = asis; f.sr = sr; fichas.splice(prev, 0, f); }   // cambiar de día no reinicia el tiempo
   else nuevaFicha(c.cliente, c.sesion);
   const nueva = fichas.find(f => f.cli.id === cid);
   if (nueva && !nueva.desde) nueva.desde = Date.now();
@@ -1011,11 +1025,10 @@ function agregar(cid, sid){
 
 /* Proyectar el día de alguien le avisa al CMS que esa persona vino, para que
    nadie tenga que marcarlo después. Pero un error al proyectar no puede costarle
-   una sesión al cliente (Daniela, 30-nov-2026), así que el CMS decide: con
-   reserva cerca de la hora cuenta al tiro; sin reserva queda POR CONFIRMAR y
-   cuenta a los 20 minutos seguidos en pantalla (o cuando lo agenden). Mientras
-   siga por confirmar y proyectado, la pantalla vuelve a preguntar; si lo sacan
-   antes, no pasó nada.
+   una sesión al cliente, y proyectar nunca se impide (Daniela, 30-nov y
+   1-dic-2026): el descuento sale de la agenda. Con reserva hoy queda «Vino».
+   Sin reserva, la pantalla pregunta: «Vino» lo agenda en esta hora; «Solo
+   mostrar» no cuenta nada. Sin respuesta queda POR CONFIRMAR y el CMS lo lista.
 
    El ✓ de otro día ya no impide registrar la asistencia de hoy: antes había que
    apretar ↺ primero. El CMS cuenta una por persona y día, y si le cambian el día
@@ -1056,18 +1069,19 @@ async function marcarProyectada(c){
 
 // Le pregunta al CMS si esa proyección ya cuenta. `alProyectar`: recién elegida
 // (avisa en pantalla); las siguientes van calladas.
-async function avisarCMS(f, alProyectar){
+async function avisarCMS(f, alProyectar, decision){
   const url = urlMarcar(); if (!url) return;
   const cid = f.cli.id, sid = f.ses.id, nombre = f.cli.nombre, min = minutosDe(f);
   avisado.set(cid, Date.now());
   let j;
   try {
     const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                body: JSON.stringify({cliente_id: cid, sesion_id: sid, minutos: min})});
+                                body: JSON.stringify({cliente_id: cid, sesion_id: sid, minutos: min, ...(decision ? {decision} : {})})});
     if (!r.ok) throw new Error('HTTP ' + r.status);
     j = await r.json();
   } catch(e){
-    if (alProyectar) toast('El CMS no contestó: se reintenta solo mientras siga en pantalla', true);
+    if (decision) toast('El CMS no contestó: vuelve a tocar el botón', true);
+    else if (alProyectar) toast('El CMS no contestó: se reintenta solo mientras siga en pantalla', true);
     j = {pendiente: true, sinConexion: true};
   }
   // El tablero pudo cambiar mientras el CMS contestaba: se busca de nuevo, y si
@@ -1079,16 +1093,39 @@ async function avisarCMS(f, alProyectar){
     if (s && (!j.yaEstaba || j.movida)) s.hecha = true;
   }
   if (ahora && ahora.ses.id === sid){
-    const estado = j.pendiente ? 'pend' : 'ok';
+    const estado = j.soloMostrar ? 'mostrar' : j.pendiente ? 'pend' : 'ok';
+    const sr = j.sinReserva && j.pendiente && !j.soloMostrar ? {aviso: j.aviso || '', falta: j.falta || null, veces: j.veces || 0} : null;
+    if (!j.sinConexion && JSON.stringify(ahora.sr || null) !== JSON.stringify(sr)) ahora.sr = sr;
     if (ahora.asis !== estado){ ahora.asis = estado; render(); }
-    if (alProyectar && j.pendiente && !j.sinConexion)
+    pintarSinReserva();
+    if (decision === 'vino' && !j.pendiente) toast(`<b>${esc(nombre)}</b> quedó agendado`, true);
+    if (alProyectar && j.pendiente && !j.sinConexion && !j.sinReserva)
       toast(`<b>${esc(nombre)}</b> no tiene reserva: se cuenta a los ${j.minutosParaContar || 20} min en pantalla`, true);
   }
   listar();
 }
 
-// Las que siguen por confirmar se vuelven a consultar cada 5 minutos, y apenas
-// cumplen los 20.
+// Quien está proyectado sin reserva: el coach dice si vino. Nunca tapa la
+// planificación ni impide proyectar.
+function pintarSinReserva(){
+  const caja = $('#sinres'); if (!caja || ES_TV) return;
+  caja.innerHTML = fichas.filter(f => f.asis === 'pend' && f.sr).map(f => `
+    <div class="sr${f.sr.falta ? ' debe' : ''}" data-sr="${f.uid}">
+      <b>${esc(f.cli.nombre)}</b> · sin reserva${f.sr.veces ? ` (${f.sr.veces + 1}ª vez este mes)` : ''}
+      <div class="sr-t">${esc(f.sr.aviso)}</div>
+      <button class="si" data-srd="vino">Vino</button><button class="no" data-srd="mostrar">Solo mostrar</button>
+    </div>`).join('');
+}
+async function decidirSinReserva(btn){
+  const caja = btn.closest('[data-sr]'), f = fichas.find(x => x.uid === caja.dataset.sr);
+  if (!f) return pintarSinReserva();
+  caja.querySelectorAll('button').forEach(b => b.disabled = true);
+  await avisarCMS(f, false, btn.dataset.srd);
+  pintarSinReserva();
+}
+
+// Las que siguen por confirmar se vuelven a consultar cada 5 minutos (por si las
+// agendan en el CMS).
 function revisarPendientes(){
   const hoyTxt = hoy();
   fichas.forEach(f => {
@@ -1183,7 +1220,8 @@ function metaLinea(f){
     else if (c.objetivo) partes.push(c.objetivo);
   }
   if (f.editado) partes.push('editada');
-  if (!ES_TV && f.asis === 'pend') partes.push('por confirmar');   // solo en el computador
+  if (!ES_TV && f.asis === 'pend') partes.push('por confirmar');
+  if (!ES_TV && f.asis === 'mostrar') partes.push('solo mostrar');   // solo en el computador
   return partes.join(' / ');
 }
 function headHTML(f, conBotones){
@@ -1293,6 +1331,7 @@ function render(){
       ? `<button class="slot-add" id="slotAdd"><span class="plus">＋</span><span>${
           fichas.length ? 'Agregar sesión' : 'Buscar la primera sesión'}</span></button>` : '');
   k.innerHTML = usaKine ? `<div class="kine-tit">Kinesiología</div>` + kine.map(cardHTML).join('') : '';
+  pintarSinReserva();
   k.style.display = usaKine ? '' : 'none';
   // la franja de kinesiología ocupa lo justo: mientras menos gente haya en kine,
   // más ancho queda para las fichas de entrenamiento.
@@ -1564,10 +1603,11 @@ if (!ES_TV){
     const des = e.target.closest('[data-desmarcar]');
     if (des){ e.stopPropagation(); return desmarcarSesiones(des.dataset.desmarcar); }
     if (e.target.closest('#shList [data-sinplan]')){ verSinPlan = !verSinPlan; listar(); $('#shList').scrollTop = 0; return; }
+    const srd = e.target.closest('#sinres [data-srd]'); if (srd){ e.stopPropagation(); return decidirSinReserva(srd); }
     const add = e.target.closest('#shList [data-cid]');
     if (add){
       const quien = CATALOGO.find(c => c.id === add.dataset.cid);
-      if (quien && quien.sinPlan && !confirm(`${quien.nombre} no tiene plan vigente.\n\n¿Es la persona correcta? Al proyectar se le marca asistencia.\n\nAvísale a Daniela.`)) return;
+      if (quien && quien.sinPlan && !confirm(`${quien.nombre} no tiene plan vigente.\n\n¿Es la persona correcta?`)) return;
       agregar(add.dataset.cid, add.dataset.sid); if (fichas.length >= cap()) cerrarBuscador(); return; }
     const sw = e.target.closest('#zcard [data-cid]');
     if (sw){ agregar(sw.dataset.cid, sw.dataset.sid); zclose(); return; }
