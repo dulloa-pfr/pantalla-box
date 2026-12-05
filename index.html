@@ -1027,8 +1027,8 @@ function agregar(cid, sid){
    nadie tenga que marcarlo después. Pero un error al proyectar no puede costarle
    una sesión al cliente, y proyectar nunca se impide (Daniela, 30-nov y
    1-dic-2026): el descuento sale de la agenda. Con reserva hoy queda «Vino».
-   Sin reserva, la pantalla pregunta: «Vino» lo agenda en esta hora; «Solo
-   mostrar» no cuenta nada. Sin respuesta queda POR CONFIRMAR y el CMS lo lista.
+   Sin reserva, la pantalla pregunta: «Vino» lo agenda en esta hora; «Me
+   equivoqué de cliente» no cuenta nada y saca la ficha (v30, 5-dic). Sin respuesta queda POR CONFIRMAR y el CMS lo lista.
 
    El ✓ de otro día ya no impide registrar la asistencia de hoy: antes había que
    apretar ↺ primero. El CMS cuenta una por persona y día, y si le cambian el día
@@ -1113,7 +1113,7 @@ function pintarSinReserva(){
     <div class="sr${f.sr.falta ? ' debe' : ''}" data-sr="${f.uid}">
       <b>${esc(f.cli.nombre)}</b> · sin reserva${f.sr.veces ? ` (${f.sr.veces + 1}ª vez este mes)` : ''}
       <div class="sr-t">${esc(f.sr.aviso)}</div>
-      <button class="si" data-srd="vino">Vino</button><button class="no" data-srd="mostrar">Solo mostrar</button>
+      <button class="si" data-srd="vino">Vino</button><button class="no" data-srd="mostrar">Me equivoqué de cliente</button>
     </div>`).join('');
 }
 async function decidirSinReserva(btn){
@@ -1121,6 +1121,10 @@ async function decidirSinReserva(btn){
   if (!f) return pintarSinReserva();
   caja.querySelectorAll('button').forEach(b => b.disabled = true);
   await avisarCMS(f, false, btn.dataset.srd);
+  // «Me equivoqué de cliente» (Daniela, 5-dic-2026, tema 2 audio 6722): no cuenta
+  // nada (el CMS lo registra igual que el antiguo «Solo mostrar») y la ficha sale
+  // de la pantalla, porque no era esa persona.
+  if (btn.dataset.srd === 'mostrar') quitar(f.uid);
   pintarSinReserva();
 }
 
@@ -1221,7 +1225,7 @@ function metaLinea(f){
   }
   if (f.editado) partes.push('editada');
   if (!ES_TV && f.asis === 'pend') partes.push('por confirmar');
-  if (!ES_TV && f.asis === 'mostrar') partes.push('solo mostrar');   // solo en el computador
+  if (!ES_TV && f.asis === 'mostrar') partes.push('error de cliente');   // solo en el computador
   return partes.join(' / ');
 }
 function headHTML(f, conBotones){
