@@ -316,6 +316,8 @@
   .sr button{border:0;border-radius:6px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;margin-right:8px}
   .sr .si{background:var(--lima);color:#12120F}
   .sr .no{background:#4A4A45;color:var(--blanco)}
+  .sr .si.paga{background:#E5484D;color:var(--blanco)}
+  .sr .sr-n{color:var(--txt-2);font-size:12px;margin-top:6px}
   .sr button:disabled{opacity:.5;cursor:default}
   body.tv #sinres{display:none !important}
   body.tv .c-acc,body.tv .ov,body.tv #zoom,body.tv #toast,body.tv .zclose{display:none !important}
@@ -1027,7 +1029,8 @@ function agregar(cid, sid){
    nadie tenga que marcarlo después. Pero un error al proyectar no puede costarle
    una sesión al cliente, y proyectar nunca se impide (Daniela, 30-nov y
    1-dic-2026): el descuento sale de la agenda. Con reserva hoy queda «Vino».
-   Sin reserva, la pantalla pregunta: «Vino» lo agenda en esta hora; «Me
+   Sin reserva, la pantalla pregunta: «Asistió» (o «Asistió y paga al final de
+   la sesión» si no tiene plan o sesiones, v31) lo agenda en esta hora; «Me
    equivoqué de cliente» no cuenta nada y saca la ficha (v30, 5-dic). Sin respuesta queda POR CONFIRMAR y el CMS lo lista.
 
    El ✓ de otro día ya no impide registrar la asistencia de hoy: antes había que
@@ -1072,6 +1075,7 @@ async function marcarProyectada(c){
 async function avisarCMS(f, alProyectar, decision){
   const url = urlMarcar(); if (!url) return;
   const cid = f.cli.id, sid = f.ses.id, nombre = f.cli.nombre, min = minutosDe(f);
+  const debia = !!(f.sr && f.sr.falta);   // el CMS no lo repite al agendar
   avisado.set(cid, Date.now());
   let j;
   try {
@@ -1098,7 +1102,7 @@ async function avisarCMS(f, alProyectar, decision){
     if (!j.sinConexion && JSON.stringify(ahora.sr || null) !== JSON.stringify(sr)) ahora.sr = sr;
     if (ahora.asis !== estado){ ahora.asis = estado; render(); }
     pintarSinReserva();
-    if (decision === 'vino' && !j.pendiente) toast(`<b>${esc(nombre)}</b> quedó agendado`, true);
+    if (decision === 'vino' && !j.pendiente) toast(debia ? `<b>${esc(nombre)}</b> quedó agendado con cobro pendiente` : `<b>${esc(nombre)}</b> quedó agendado`, true);
     if (alProyectar && j.pendiente && !j.sinConexion && !j.sinReserva)
       toast(`<b>${esc(nombre)}</b> no tiene reserva: se cuenta a los ${j.minutosParaContar || 20} min en pantalla`, true);
   }
@@ -1112,9 +1116,20 @@ function pintarSinReserva(){
   caja.innerHTML = fichas.filter(f => f.asis === 'pend' && f.sr).map(f => `
     <div class="sr${f.sr.falta ? ' debe' : ''}" data-sr="${f.uid}">
       <b>${esc(f.cli.nombre)}</b> · sin reserva${f.sr.veces ? ` (${f.sr.veces + 1}ª vez este mes)` : ''}
-      <div class="sr-t">${esc(f.sr.aviso)}</div>
-      <button class="si" data-srd="vino">Vino</button><button class="no" data-srd="mostrar">Me equivoqué de cliente</button>
+      <div class="sr-t">${esc(textoSinReserva(f.sr))}</div>
+      <button class="si${f.sr.falta ? ' paga' : ''}" data-srd="vino">${f.sr.falta ? 'Asistió y paga al final de la sesión' : 'Asistió'}</button><button class="no" data-srd="mostrar">Me equivoqué de cliente</button>
+      <div class="sr-n">Si te equivocaste: sácalo y proyecta al cliente correcto.</div>
     </div>`).join('');
+}
+// Tres opciones (Daniela, 5-dic-2026, tema 2 audios 6736 y 6738): con plan y
+// sesiones, «Asistió» agenda y descuenta. Sin plan o sin sesiones no aparece
+// «Asistió» solo: «Asistió y paga al final de la sesión» deja la clase con cobro
+// pendiente (renueva o paga la suelta), así nadie entrena sin que quede el cobro.
+// El CMS no cambia: las dos mandan decision=vino y él ve si falta el plan.
+function textoSinReserva(sr){
+  if (sr.falta === 'sin_plan') return 'No tiene plan vigente: antes de que se vaya renueva su plan o paga la clase suelta.';
+  if (sr.falta === 'sin_sesiones') return 'Ya no le quedan sesiones: antes de que se vaya renueva su plan o paga la clase suelta.';
+  return 'Vino sin reservar. Si tocas «Asistió», queda agendado y se descuenta su sesión.';
 }
 async function decidirSinReserva(btn){
   const caja = btn.closest('[data-sr]'), f = fichas.find(x => x.uid === caja.dataset.sr);
