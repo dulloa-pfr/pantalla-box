@@ -320,6 +320,7 @@
   #sinres:empty{display:none}
   .sr{background:#2B2B28;border:1px solid var(--line);border-left:6px solid #E0B400;border-radius:8px;padding:10px 12px;color:var(--txt);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
   .sr.debe{border-left-color:#E5484D}
+  .sr.alerta{outline:3px solid #F5D24B;outline-offset:2px}
   .sr b{color:var(--blanco);font-size:15px}
   .sr .sr-t{color:var(--txt-2);margin:3px 0 8px}
   .sr.debe .sr-t{color:#FF9A9C}
@@ -1185,9 +1186,22 @@ function revisarPendientes(){
     if (Date.now() - ult >= 5 * 60000 || (minutosDe(f) >= 20 && Date.now() - ult >= 60000)) avisarCMS(f, false);
   });
 }
+// Sin reserva y sin decidir no se puede sacar (Daniela, 5-dic-2026, tema 2 msg
+// 6773): entre el 2 y el 4-dic cinco fichas salieron «por confirmar» y no se
+// descontó ni cobró nada. Primero «Asistió» o «Me equivoqué de cliente».
+const sinResolver = f => f.asis === 'pend' && !!f.sr;
+function pedirDecision(fs){
+  pintarSinReserva();
+  fs.forEach(f => { const el = document.querySelector(`#sinres [data-sr="${f.uid}"]`);
+                    if (el){ el.classList.add('alerta'); setTimeout(() => el.classList.remove('alerta'), 2500); } });
+  toast(fs.length === 1
+    ? `Antes de sacar a <b>${esc(fs[0].cli.nombre)}</b> elige «Asistió» o «Me equivoqué de cliente» (abajo a la derecha)`
+    : `Antes de vaciar, decide a <b>${fs.map(f => esc(f.cli.nombre)).join(', ')}</b>: «Asistió» o «Me equivoqué de cliente»`, true);
+}
 function quitar(u){
   const i = fichas.findIndex(f => f.uid === u); if (i < 0) return;
   const f = fichas[i];
+  if (sinResolver(f)) return pedirDecision([f]);
   ultimoBorrado = {f: clonar(f), pos: i}; quitados.add(f.cli.id);
   const el = document.querySelector(`.card[data-u="${u}"]`); if (el) el.classList.add('saliendo');
   setTimeout(() => { fichas.splice(i,1); render(); listar(); }, 160);
@@ -1768,6 +1782,8 @@ if (!ES_TV){
   $('#btnAll').onclick = () => {
     const n = fichas.length;
     if (!n) return;
+    const pend = fichas.filter(sinResolver);
+    if (pend.length) return pedirDecision(pend);
     const dos = nTV === 2 ? ' y de los dos televisores' : '';
     if (!confirm(`Vas a sacar a ${n} ${n === 1 ? 'persona' : 'personas'} de la pantalla${dos}.\n\n` +
                  `Esto afecta a todos los computadores a la vez. ¿Seguro?`)) return;
