@@ -1506,6 +1506,8 @@ function abrirEditor(u){
   // materializó al agregarla, así que el CMS no se entera.
   $('#edNombre').readOnly = false;
   $('#edTipo').value = f.cli.tipo;
+  // Ficha del CMS: el tipo no se cambia (pasarla a kine la sacaba del aviso al CMS).
+  $('#edTipo').disabled = f.origen === 'cms';
   $('#edEtiq').value = f.ses.etiqueta || '';
   $('#edTxt').value = edTxt0 = sesionATexto(f.ses);
   // Mientras el endpoint no acepte kinesiología responde 409, así que el botón
@@ -1524,7 +1526,7 @@ function abrirNueva(){
   edUid = null;
   $('#edTit').textContent = 'Clase de prueba — pegar o escribir la planificación';
   $('#edNombre').value = ''; $('#edNombre').readOnly = false;
-  $('#edTipo').value = 'entrenamiento'; $('#edEtiq').value = 'Clase de prueba';
+  $('#edTipo').value = 'entrenamiento'; $('#edTipo').disabled = false; $('#edEtiq').value = 'Clase de prueba';
   $('#edTxt').value = ''; edTxt0 = null;
   $('#btnGuardarCMS').style.display = 'none'; $('#edNota').style.display = 'none';
   previa(); cerrarBuscador(); $('#editor').classList.add('on');
@@ -1543,6 +1545,12 @@ function previa(){
         <div class="c-body" style="font-size:13px">${blocksHTML({bloques: bl})}</div></article>`
     : `<div class="vacio">Escribe o pega la planificación y aquí verás cómo se va a proyectar.</div>`;
 }
+const sinTilde = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function esAcortado(nuevo, real){
+  const r = sinTilde(real).split(/\s+/).filter(Boolean);
+  const n = sinTilde(nuevo).split(/\s+/).filter(Boolean);
+  return n.length > 0 && n.every(w => r.some(x => x.startsWith(w)));
+}
 function aplicarEdicion(){
   // si no se tocó una sola letra del texto, se deja la planificación tal como
   // vino del CMS: abrir y cerrar el editor nunca debe mover nada en pantalla.
@@ -1554,9 +1562,17 @@ function aplicarEdicion(){
   const tipo = $('#edTipo').value, etiq = $('#edEtiq').value.trim();
   if (edUid){
     const f = ficha(edUid); if (!f) return null;
-    f.ses.bloques = bl; f.ses.etiqueta = etiq; f.cli.tipo = tipo;
+    f.ses.bloques = bl; f.ses.etiqueta = etiq; if (f.origen !== 'cms') f.cli.tipo = tipo;
     // El nombre se aplica siempre: acortarlo es para que quepa mejor en la
     // proyección. La ficha es una copia, así que el CMS no se toca.
+    // Solo acortar (Daniela, 5-dic-2026, tema 2 audio 6738): cada palabra nueva
+    // tiene que ser el comienzo de una palabra del nombre real. Reemplazarlo
+    // dejaba proyectar la planificación de A con el nombre de B sin registrar a B.
+    if (f.origen === 'cms' && !esAcortado(nombre, f.cli.nombreCMS || f.cli.nombre)){
+      toast('El nombre solo se puede acortar. Para otra persona, búscala con + y proyecta la suya.', true);
+      return null;
+    }
+    if (f.origen === 'cms' && !f.cli.nombreCMS) f.cli.nombreCMS = f.cli.nombre;
     const cambioNombre = f.cli.nombre !== nombre;
     f.cli.nombre = nombre;
     if (!sinTocar || cambioNombre) f.editado = true;
