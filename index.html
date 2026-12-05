@@ -244,6 +244,11 @@
   .ed-campos input:focus,.ed-campos select:focus{border-color:#F2A007}
   #edNombre{flex:1 1 auto;font-weight:800}
   #edNombre[readonly]{opacity:.6;cursor:not-allowed}
+  #edBusca:empty{display:none}
+  #edBusca{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+  #edBusca button{border:1px solid var(--line);background:#2B2B28;color:var(--txt);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer}
+  #edBusca button.off{opacity:.65}
+  #edBusca .nada{color:var(--txt-2);font-size:13px}
   #edEtiq{flex:0 0 32%}
   #edTxt{flex:1;min-height:230px;background:#141413;border:1px solid var(--line);color:var(--txt);
          padding:12px 13px;border-radius:9px;font-family:"SFMono-Regular",Consolas,monospace;
@@ -399,6 +404,7 @@
           </select>
           <input id="edEtiq" placeholder="Sesión" autocomplete="off">
         </div>
+        <div id="edBusca"></div>
         <textarea id="edTxt" spellcheck="false" placeholder="# Calentamiento
 10 sentadilla con salto
 movilidad de cadera x20
@@ -480,7 +486,7 @@ let MODO = 'catalogo';
 let CATALOGO = [], CAND = [];
 let fichas = [];              // fichas materializadas (permite editarlas)
 let quitados = new Set();
-let horaSel = 'todas', filtro = 'todos', verSinPlan = false, zkey = null, edUid = null, edTxt0 = null;
+let horaSel = 'todas', filtro = 'todos', verSinPlan = false, zkey = null, edUid = null, edTxt0 = null, edCli = null, edBuscaT = null;
 let ultimoBorrado = null, toastT = null, refT = null, yaCargo = false, nLibre = 0;
 let sesionCaida = false;      // la última lectura falló por sesión, no por red
 let zen = false;              // sin barra de arriba ni pie: todo el alto para las fichas
@@ -1036,6 +1042,12 @@ function agregar(cid, sid){
    El ✓ de otro día ya no impide registrar la asistencia de hoy: antes había que
    apretar ↺ primero. El CMS cuenta una por persona y día, y si le cambian el día
    mueve el ✓ al último. Kinesiología no se toca: se cierra en su ficha clínica. */
+// Clase de prueba conectada al CMS (v32): /buscar y /entrada, deducidas como /marcar.
+function urlCMS(ruta){
+  if (CONFIG.endpointGuardar) return CONFIG.endpointGuardar.replace('/api/pantalla/guardar', '/api/pantalla/' + ruta);
+  return '';
+}
+const cliCMS = id => /^cl_\d+$/.test(String(id || ''));
 function urlMarcar(){
   if (CONFIG.endpointMarcar) return CONFIG.endpointMarcar;
   if (CONFIG.endpointGuardar) return CONFIG.endpointGuardar.replace('/api/pantalla/guardar', '/api/pantalla/marcar');
@@ -1073,14 +1085,19 @@ async function marcarProyectada(c){
 // Le pregunta al CMS si esa proyección ya cuenta. `alProyectar`: recién elegida
 // (avisa en pantalla); las siguientes van calladas.
 async function avisarCMS(f, alProyectar, decision){
-  const url = urlMarcar(); if (!url) return;
+  // Una clase de prueba va a /entrada (no hay sesión del CMS); las viejas
+  // «libre-N», sin ficha, no avisan a nadie.
+  const prueba = f.origen === 'libre';
+  if (prueba && (!cliCMS(f.cli.id) || f.cli.tipo === 'kinesiologia')) return;
+  const url = prueba ? urlCMS('entrada') : urlMarcar(); if (!url) return;
   const cid = f.cli.id, sid = f.ses.id, nombre = f.cli.nombre, min = minutosDe(f);
   const debia = !!(f.sr && f.sr.falta);   // el CMS no lo repite al agendar
   avisado.set(cid, Date.now());
   let j;
   try {
     const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                body: JSON.stringify({cliente_id: cid, sesion_id: sid, minutos: min, ...(decision ? {decision} : {})})});
+                                body: JSON.stringify({cliente_id: cid, ...(prueba ? {etiqueta: f.ses.etiqueta || ''} : {sesion_id: sid}),
+                                                      minutos: min, ...(decision ? {decision} : {})})});
     if (!r.ok) throw new Error('HTTP ' + r.status);
     j = await r.json();
   } catch(e){
@@ -1149,7 +1166,7 @@ function revisarPendientes(){
   const hoyTxt = hoy();
   fichas.forEach(f => {
     if (f.asis !== 'pend' || f.cli.tipo === 'kinesiologia') return;
-    if (!/^cl_\d+$/.test(f.cli.id) || !/^ps_\d+$/.test(f.ses.id || '')) return;
+    if (!cliCMS(f.cli.id) || (f.origen !== 'libre' && !/^ps_\d+$/.test(f.ses.id || ''))) return;
     if (CONFIG.endpointEstado && !estadoListo) return;
     // quedó de otro día: no se cuenta como de hoy
     if (!f.desde || new Date(f.desde).toLocaleDateString('en-CA', {timeZone: TZ_BOX}) !== hoyTxt) return;
@@ -1507,7 +1524,8 @@ function abrirEditor(u){
   $('#edNombre').readOnly = false;
   $('#edTipo').value = f.cli.tipo;
   // Ficha del CMS: el tipo no se cambia (pasarla a kine la sacaba del aviso al CMS).
-  $('#edTipo').disabled = f.origen === 'cms';
+  $('#edTipo').disabled = cliCMS(f.cli.id);
+  $('#edBusca').innerHTML = '';
   $('#edEtiq').value = f.ses.etiqueta || '';
   $('#edTxt').value = edTxt0 = sesionATexto(f.ses);
   // Mientras el endpoint no acepte kinesiología responde 409, así que el botón
@@ -1525,14 +1543,43 @@ function abrirEditor(u){
 function abrirNueva(){
   edUid = null;
   $('#edTit').textContent = 'Clase de prueba — pegar o escribir la planificación';
-  $('#edNombre').value = ''; $('#edNombre').readOnly = false;
+  $('#edNombre').value = ''; $('#edNombre').readOnly = false; edCli = null; $('#edBusca').innerHTML = '';
+  $('#edNombre').placeholder = urlCMS('buscar') ? 'Busca a la persona en el CMS (nombre)' : 'Nombre del cliente';
   $('#edTipo').value = 'entrenamiento'; $('#edTipo').disabled = false; $('#edEtiq').value = 'Clase de prueba';
   $('#edTxt').value = ''; edTxt0 = null;
   $('#btnGuardarCMS').style.display = 'none'; $('#edNota').style.display = 'none';
   previa(); cerrarBuscador(); $('#editor').classList.add('on');
   setTimeout(()=>$('#edNombre').focus(), 40);
 }
-const cerrarEditor = () => { $('#editor').classList.remove('on'); edUid = null; };
+const cerrarEditor = () => { $('#editor').classList.remove('on'); edUid = null; edCli = null; $('#edBusca').innerHTML = '';
+                             $('#edNombre').placeholder = 'Nombre del cliente'; };
+
+// Clase de prueba (Daniela, 5-dic-2026, tema 2, audios 6738 y 6747): la
+// planificación puede venir de otro lado, pero la persona tiene que tener su
+// ficha en el CMS. Se elige de esta lista; un nombre escrito a mano no sirve.
+function buscarFicha(){
+  if (edUid !== null || !urlCMS('buscar')) return;
+  const q = $('#edNombre').value.trim();
+  if (edCli && q === edCli.nombre) return;
+  edCli = null;
+  clearTimeout(edBuscaT);
+  if (q.replace(/\s/g, '').length < 2){ $('#edBusca').innerHTML = ''; return; }
+  edBuscaT = setTimeout(async () => {
+    const u = urlCMS('buscar'), url = u + (u.includes('?') ? '&' : '?') + 'q=' + encodeURIComponent(q);
+    let lista;
+    try { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); lista = (await r.json()).clientes || []; }
+    catch(e){ $('#edBusca').innerHTML = `<span class="nada">No se pudo buscar en el CMS (${esc(e.message)})</span>`; return; }
+    if ($('#edNombre').value.trim() !== q) return;   // ya escribieron otra cosa
+    $('#edBusca').innerHTML = lista.length
+      ? lista.map(c => `<button data-fcli="${esc(c.id)}" data-fnom="${esc(c.nombre)}" class="${c.activo ? '' : 'off'}">${esc(c.nombre)}${c.activo ? '' : ' · inactiva'}</button>`).join('')
+      : '<span class="nada">No está en el CMS: hay que crearle la ficha primero (RUT y correo).</span>';
+  }, 250);
+}
+function elegirFicha(btn){
+  edCli = {id: btn.dataset.fcli, nombre: btn.dataset.fnom};
+  $('#edNombre').value = edCli.nombre; $('#edBusca').innerHTML = '';
+  previa();
+}
 function previa(){
   const bl = textoASesion($('#edTxt').value);
   const n = bl.reduce((a,b)=>a+b.ejercicios.length, 0);
@@ -1562,27 +1609,43 @@ function aplicarEdicion(){
   const tipo = $('#edTipo').value, etiq = $('#edEtiq').value.trim();
   if (edUid){
     const f = ficha(edUid); if (!f) return null;
-    f.ses.bloques = bl; f.ses.etiqueta = etiq; if (f.origen !== 'cms') f.cli.tipo = tipo;
+    f.ses.bloques = bl; f.ses.etiqueta = etiq; if (!cliCMS(f.cli.id)) f.cli.tipo = tipo;
     // El nombre se aplica siempre: acortarlo es para que quepa mejor en la
     // proyección. La ficha es una copia, así que el CMS no se toca.
     // Solo acortar (Daniela, 5-dic-2026, tema 2 audio 6738): cada palabra nueva
     // tiene que ser el comienzo de una palabra del nombre real. Reemplazarlo
     // dejaba proyectar la planificación de A con el nombre de B sin registrar a B.
-    if (f.origen === 'cms' && !esAcortado(nombre, f.cli.nombreCMS || f.cli.nombre)){
+    if (cliCMS(f.cli.id) && !esAcortado(nombre, f.cli.nombreCMS || f.cli.nombre)){
       toast('El nombre solo se puede acortar. Para otra persona, búscala con + y proyecta la suya.', true);
       return null;
     }
-    if (f.origen === 'cms' && !f.cli.nombreCMS) f.cli.nombreCMS = f.cli.nombre;
+    if (cliCMS(f.cli.id) && !f.cli.nombreCMS) f.cli.nombreCMS = f.cli.nombre;
     const cambioNombre = f.cli.nombre !== nombre;
     f.cli.nombre = nombre;
     if (!sinTocar || cambioNombre) f.editado = true;
     render(); return f;
   }
-  if (fichas.length >= cap()){ toast(`Pantalla llena (${cap()})`, true); return null; }
+  if (urlCMS('buscar') && !edCli){
+    toast('Elige a la persona de la lista: tiene que tener su ficha en el CMS', true); return null;
+  }
   nLibre++;
-  nuevaFicha({id: 'libre-'+nLibre, nombre, tipo, profesional:'', plan:'', objetivo:'', hora:''},
-             {id: 'ls'+nLibre, etiqueta: etiq || 'Clase de prueba', titulo:'', bloques: bl}, 'libre');
-  render(); return fichas[fichas.length-1];
+  const ses = {id: 'ls'+nLibre, etiqueta: etiq || 'Clase de prueba', titulo:'', bloques: bl};
+  let f;
+  const ya = edCli ? fichas.find(x => x.cli.id === edCli.id) : null;
+  if (ya){
+    // Un cliente no está dos veces: su ficha pasa a la planificación pegada, en su lugar.
+    ya.origen = 'libre'; ya.ses = clonar({...ses, rotulo: ses.etiqueta}); ya.cli.tipo = tipo; ya.asis = null; ya.sr = null; ya.editado = false;
+    f = ya;
+  } else {
+    if (fichas.length >= cap()){ toast(`Pantalla llena (${cap()})`, true); return null; }
+    nuevaFicha(edCli ? {id: edCli.id, nombre: edCli.nombre, tipo} : {id: 'libre-'+nLibre, nombre, tipo, profesional:'', plan:'', objetivo:'', hora:''},
+               ses, 'libre');
+    f = fichas[fichas.length-1];
+  }
+  f.desde = Date.now();
+  render();
+  if (edCli && tipo !== 'kinesiologia') avisarCMS(f, true);
+  return f;
 }
 async function guardarEnCMS(){
   const f = aplicarEdicion(); if (!f) return;
@@ -1686,6 +1749,8 @@ if (!ES_TV){
   $('#zoom').addEventListener('click', e => { if (e.target.id === 'zoom') zclose(); });
   $('#zclose').onclick = zclose;
   $('#edTxt').addEventListener('input', previa);
+  $('#edNombre').addEventListener('input', buscarFicha);
+  $('#edBusca').addEventListener('click', e => { const b = e.target.closest('[data-fcli]'); if (b) elegirFicha(b); });
   ['#edNombre','#edTipo','#edEtiq'].forEach(s => $(s).addEventListener('input', previa));
   $('#btnAplicar').onclick = () => { if (aplicarEdicion()) cerrarEditor(); };
   $('#btnGuardarCMS').onclick = guardarEnCMS;
