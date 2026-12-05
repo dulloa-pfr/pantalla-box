@@ -249,6 +249,11 @@
   #edBusca button{border:1px solid var(--line);background:#2B2B28;color:var(--txt);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer}
   #edBusca button.off{opacity:.65}
   #edBusca .nada{color:var(--txt-2);font-size:13px}
+  #edBusca button.nueva{border-color:#E0B400;color:#F5D24B}
+  #edNueva{display:none;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
+  #edNueva.on{display:flex}
+  #edNueva input{flex:1 1 140px}
+  #edNueva .t{width:100%;color:var(--txt-2);font-size:12px}
   #edEtiq{flex:0 0 32%}
   #edTxt{flex:1;min-height:230px;background:#141413;border:1px solid var(--line);color:var(--txt);
          padding:12px 13px;border-radius:9px;font-family:"SFMono-Regular",Consolas,monospace;
@@ -405,6 +410,12 @@
           <input id="edEtiq" placeholder="Sesión" autocomplete="off">
         </div>
         <div id="edBusca"></div>
+        <div id="edNueva">
+          <div class="t">Persona nueva · viene por una vez: el nombre y apellido van arriba. Queda su ficha y la clase con cobro pendiente.</div>
+          <input id="edRut" placeholder="RUT (12.345.678-9)" autocomplete="off">
+          <input id="edFono" placeholder="Celular (9 1234 5678)" autocomplete="off" inputmode="tel">
+          <button class="btn" id="edCrear">Crear ficha</button>
+        </div>
         <textarea id="edTxt" spellcheck="false" placeholder="# Calentamiento
 10 sentadilla con salto
 movilidad de cadera x20
@@ -1525,7 +1536,7 @@ function abrirEditor(u){
   $('#edTipo').value = f.cli.tipo;
   // Ficha del CMS: el tipo no se cambia (pasarla a kine la sacaba del aviso al CMS).
   $('#edTipo').disabled = cliCMS(f.cli.id);
-  $('#edBusca').innerHTML = '';
+  $('#edBusca').innerHTML = ''; $('#edNueva').classList.remove('on');
   $('#edEtiq').value = f.ses.etiqueta || '';
   $('#edTxt').value = edTxt0 = sesionATexto(f.ses);
   // Mientras el endpoint no acepte kinesiología responde 409, así que el botón
@@ -1543,7 +1554,7 @@ function abrirEditor(u){
 function abrirNueva(){
   edUid = null;
   $('#edTit').textContent = 'Clase de prueba — pegar o escribir la planificación';
-  $('#edNombre').value = ''; $('#edNombre').readOnly = false; edCli = null; $('#edBusca').innerHTML = '';
+  $('#edNombre').value = ''; $('#edNombre').readOnly = false; edCli = null; $('#edBusca').innerHTML = ''; $('#edNueva').classList.remove('on');
   $('#edNombre').placeholder = urlCMS('buscar') ? 'Busca a la persona en el CMS (nombre)' : 'Nombre del cliente';
   $('#edTipo').value = 'entrenamiento'; $('#edTipo').disabled = false; $('#edEtiq').value = 'Clase de prueba';
   $('#edTxt').value = ''; edTxt0 = null;
@@ -1551,7 +1562,7 @@ function abrirNueva(){
   previa(); cerrarBuscador(); $('#editor').classList.add('on');
   setTimeout(()=>$('#edNombre').focus(), 40);
 }
-const cerrarEditor = () => { $('#editor').classList.remove('on'); edUid = null; edCli = null; $('#edBusca').innerHTML = '';
+const cerrarEditor = () => { $('#editor').classList.remove('on'); edUid = null; edCli = null; $('#edBusca').innerHTML = ''; $('#edNueva').classList.remove('on');
                              $('#edNombre').placeholder = 'Nombre del cliente'; };
 
 // Clase de prueba (Daniela, 5-dic-2026, tema 2, audios 6738 y 6747): la
@@ -1570,15 +1581,34 @@ function buscarFicha(){
     try { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); lista = (await r.json()).clientes || []; }
     catch(e){ $('#edBusca').innerHTML = `<span class="nada">No se pudo buscar en el CMS (${esc(e.message)})</span>`; return; }
     if ($('#edNombre').value.trim() !== q) return;   // ya escribieron otra cosa
-    $('#edBusca').innerHTML = lista.length
+    $('#edBusca').innerHTML = (lista.length
       ? lista.map(c => `<button data-fcli="${esc(c.id)}" data-fnom="${esc(c.nombre)}" class="${c.activo ? '' : 'off'}">${esc(c.nombre)}${c.activo ? '' : ' · inactiva'}</button>`).join('')
-      : '<span class="nada">No está en el CMS: hay que crearle la ficha primero (RUT y correo).</span>';
+      : '<span class="nada">No está en el CMS.</span>')
+      + '<button class="nueva" data-nueva="1">＋ Persona nueva · viene por una vez</button>';
   }, 250);
 }
 function elegirFicha(btn){
   edCli = {id: btn.dataset.fcli, nombre: btn.dataset.fnom};
-  $('#edNombre').value = edCli.nombre; $('#edBusca').innerHTML = '';
+  $('#edNombre').value = edCli.nombre; $('#edBusca').innerHTML = ''; $('#edNueva').classList.remove('on');
   previa();
+}
+// Llegó directo, sin pasar por WhatsApp (Daniela, 5-dic-2026, audio 6759):
+// nombre, RUT y celular, y queda la ficha mínima para el cruce posterior.
+async function crearFicha(){
+  const url = urlCMS('ficha-nueva'); if (!url) return;
+  const b = $('#edCrear'); b.disabled = true;
+  try {
+    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({nombre: $('#edNombre').value.trim(), rut: $('#edRut').value.trim(), telefono: $('#edFono').value.trim()})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.id){ toast(esc(j.error || ('No se pudo crear la ficha (HTTP ' + r.status + ')')), true); return; }
+    edCli = {id: j.id, nombre: j.nombre};
+    $('#edNombre').value = j.nombre; $('#edBusca').innerHTML = ''; $('#edNueva').classList.remove('on');
+    $('#edRut').value = ''; $('#edFono').value = '';
+    toast(j.creada ? `Ficha creada: <b>${esc(j.nombre)}</b>` : `Ya tenía ficha: <b>${esc(j.nombre)}</b>`, true);
+    previa();
+  } catch(e){ toast('El CMS no contestó: vuelve a tocar «Crear ficha»', true); }
+  finally { b.disabled = false; }
 }
 function previa(){
   const bl = textoASesion($('#edTxt').value);
@@ -1750,7 +1780,11 @@ if (!ES_TV){
   $('#zclose').onclick = zclose;
   $('#edTxt').addEventListener('input', previa);
   $('#edNombre').addEventListener('input', buscarFicha);
-  $('#edBusca').addEventListener('click', e => { const b = e.target.closest('[data-fcli]'); if (b) elegirFicha(b); });
+  $('#edBusca').addEventListener('click', e => {
+    const b = e.target.closest('[data-fcli]'); if (b) return elegirFicha(b);
+    if (e.target.closest('[data-nueva]')){ $('#edNueva').classList.add('on'); $('#edRut').focus(); }
+  });
+  $('#edCrear').addEventListener('click', crearFicha);
   ['#edNombre','#edTipo','#edEtiq'].forEach(s => $(s).addEventListener('input', previa));
   $('#btnAplicar').onclick = () => { if (aplicarEdicion()) cerrarEditor(); };
   $('#btnGuardarCMS').onclick = guardarEnCMS;
