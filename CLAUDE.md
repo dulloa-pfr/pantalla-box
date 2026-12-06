@@ -314,6 +314,30 @@ escribe.
 
 ## Registro de correcciones
 
+**06-12-2026 — v34: el TV volvía a mostrar los botones; nombre más grande e Inter Tight.**
+Pedido de Daniela: cambio de diseño sin tocar funcionalidades.
+
+- **Defecto (desde la v33):** el bloque «Sin reserva» se insertó en medio de la regla
+  `body.tv .btn, … body.tv .clock,` y le quitó su `{display:none !important}`; esos
+  selectores quedaron pegados a la regla de `#sinres`. En la ventana del TV aparecían
+  el texto de ayuda (en columna) y «Abrir pantalla del box»/«Vaciar». Se repuso la regla.
+- **El nombre crece con la ficha.** El empaquetado solo le ponía letra al cuerpo; el
+  encabezado quedaba fijo en 16 px, más chico que los ejercicios (≈20 px con 9
+  fichas). Ahora `aplicar` y `crecerCadaUna` también fijan `--fs` en cada ficha y
+  `.c-name` mide `max(16px, 1,3 × --fs)`. `altoNatural` ya contaba el alto del
+  encabezado, así que no corta nada.
+- **La línea bajo el nombre dice la sesión**, no «Entrenamiento / …»: el color ya dice
+  el servicio. Si no hay nada más, sigue diciendo el servicio.
+- **Inter Tight** (la de la marca y el tótem), por Google Fonts. Antes la pantalla
+  pedía «Inter» sin descargarla, así que en un PC sin Inter se veía en Arial. Sin
+  red cae a Inter/Arial; el service worker guarda la copia.
+
+Medido con Chromium a 1920×1080 y 1366×768 contra la v33, mismos datos de
+demostración: cero fichas cortadas en el TV, y la letra de los ejercicios igual o
+un poco más grande (9 fichas: 20,2 → 20,0–20,6 px; 1366: 12,8 → 13,3 px). Queda
+visto, sin tocar: con 5 o más fichas de kinesiología la franja derecha no alcanza
+y achica todo el tablero (pasa igual en la v33).
+
 **24-10-2026 — v26: el día HP proyectado deja de ofrecerse a ese deportista.**
 Pedido de Gabriel: que el entrenador sepa qué día exacto le toca a cada uno.
 Proyectar un día `hps_` ahora **sí** llama a `/marcar` con `hp_<id>`: el CMS lo

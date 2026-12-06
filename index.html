@@ -6,6 +6,11 @@
 <title>Patagonia Fit &amp; Rehab · Pantalla de sesión</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
+<!-- Inter Tight, la tipografía de la marca (la misma del tótem). Sin internet, el service
+     worker la sirve desde su copia; si nunca se descargó, cae a Inter/Arial y nada se rompe. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&display=swap">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1D1D1B">
 <style>
@@ -20,7 +25,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
   body{background:var(--bg);color:var(--txt);overflow:hidden;
-       font-family:"Inter","Helvetica Neue",Arial,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+       font-family:"Inter Tight","Inter","Helvetica Neue",Arial,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   #app{height:100vh;display:flex;flex-direction:column}
   button{font:inherit}
 
@@ -121,12 +126,14 @@
   .c-head{padding:8px 11px 7px;border-bottom:1px solid var(--line-soft);flex:0 0 auto;
           background:var(--card-2);display:flex;align-items:flex-start;gap:8px}
   .c-id{flex:1;min-width:0}
-  .c-name{font-size:16px;font-weight:900;letter-spacing:-.3px;line-height:1.12;color:var(--blanco);
+  /* v34: el nombre es lo que cada persona busca en el TV, así que crece con la letra de su
+     ficha (--fs lo pone el empaquetado) y nunca queda más chico que los ejercicios. */
+  .c-name{font-size:max(16px, calc(var(--fs, 12px) * 1.3));font-weight:900;letter-spacing:-.02em;line-height:1.08;color:var(--blanco);
           overflow-wrap:anywhere}
   .c-sub{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
   /* Una sola línea bajo el nombre: "Entrenamiento / Día 1". Ocupa un tercio
      de lo que ocupaban las etiquetas sueltas, y ese alto se convierte en letra. */
-  .c-meta{margin-top:2px;font-size:9.5px;font-weight:800;letter-spacing:.5px;
+  .c-meta{margin-top:2px;font-size:max(9.5px, calc(var(--fs, 12px) * .62));font-weight:800;letter-spacing:.06em;
           text-transform:uppercase;color:var(--acc-txt);white-space:nowrap;
           overflow:hidden;text-overflow:ellipsis}
   .tag{font-size:8.5px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;
@@ -314,7 +321,7 @@
   /* ================= VISTA PROYECCIÓN (?tv=1) =================
      El TV solo muestra planificaciones. Nunca el buscador,
      nunca el editor, nunca los botones de la profesional. */
-  body.tv .btn,body.tv .conn,body.tv .horas,body.tv .hint,body.tv .clock,
+  body.tv .btn,body.tv .conn,body.tv .horas,body.tv .hint,body.tv .clock{display:none !important}
   /* Sin reserva: el coach dice si vino (solo en el computador) */
   #sinres{position:fixed;right:16px;bottom:16px;z-index:75;display:flex;flex-direction:column;gap:8px;max-width:420px}
   #sinres:empty{display:none}
@@ -1272,8 +1279,10 @@ function blocksHTML(ses){
 //   "Entrenamiento / Día 1"   ·   "Kinesiología / Clase de prueba"
 function metaLinea(f){
   const c = f.cli, s = f.ses;
+  // v34: el color ya dice el servicio (morado entrenamiento, lima kine): la línea dice la
+  // sesión. El servicio queda solo si no hay nada más que decir.
   const serv = c.tipo === 'kinesiologia' ? 'Kinesiología' : 'Entrenamiento';
-  const partes = [serv];
+  const partes = [];
   if (f.origen === 'libre') partes.push('Clase de prueba');
   else {
     const etiq = s.rotulo || s.titulo || s.etiqueta || '';
@@ -1283,7 +1292,7 @@ function metaLinea(f){
   if (f.editado) partes.push('editada');
   if (!ES_TV && f.asis === 'pend') partes.push('por confirmar');
   if (!ES_TV && f.asis === 'mostrar') partes.push('error de cliente');   // solo en el computador
-  return partes.join(' / ');
+  return (partes.length ? partes : [serv]).join(' / ');
 }
 function headHTML(f, conBotones){
   const c = f.cli, s = f.ses;
@@ -1320,7 +1329,7 @@ function altoNatural(card){
 function tableros(){ return [...document.querySelectorAll('.board')].filter(b => b.querySelector('.card')); }
 function aplicar(fs){
   const bs = tableros();
-  bs.forEach(b => b.querySelectorAll('.card').forEach(c => c.querySelector('.c-body').style.fontSize = fs.toFixed(2)+'px'));
+  bs.forEach(b => b.querySelectorAll('.card').forEach(c => { c.querySelector('.c-body').style.fontSize = fs.toFixed(2)+'px'; c.style.setProperty('--fs', fs.toFixed(2)+'px'); }));
   if (bs[0]) bs[0].offsetHeight;
   bs.forEach(b => b.querySelectorAll('.card').forEach(c => {
     c.style.gridRow = 'span ' + Math.max(6, Math.ceil((altoNatural(c)+GAP)/(ROW+GAP)));
@@ -1341,10 +1350,10 @@ function crecerCadaUna(base){
     if (!fits(body)) return;
     let lo = base, hi = FMAX, mejor = base;
     for (let i = 0; i < 10; i++){
-      const m = (lo+hi)/2; body.style.fontSize = m.toFixed(2)+'px';
+      const m = (lo+hi)/2; body.style.fontSize = m.toFixed(2)+'px'; card.style.setProperty('--fs', m.toFixed(2)+'px');
       if (fits(body)){ mejor = m; lo = m; } else hi = m;
     }
-    body.style.fontSize = mejor.toFixed(2)+'px';
+    body.style.fontSize = mejor.toFixed(2)+'px'; card.style.setProperty('--fs', mejor.toFixed(2)+'px');
   }));
 }
 function empaquetar(){
