@@ -314,6 +314,42 @@ escribe.
 
 ## Registro de correcciones
 
+**06-12-2026 — v35: diseño D (lenguaje del tótem) y escena de Nochebuena en el TV.**
+Elegido por Daniela entre seis propuestas (canvas «Pantalla del box — propuesta de diseño»).
+Solo apariencia: el empaquetado, el buscador, el editor y el tablero compartido no cambian.
+
+- **Fichas:** el nombre va en mayúsculas sobre una franja del color del servicio, con la
+  sesión y «DÍA 1 DE 2» debajo. Repeticiones en tono claro de la marca (`--ent-txt`
+  `#DDA0FC`, `--kin-txt` `#CFEA4A`): el magenta puro sobre gris oscuro no se leía de lejos.
+  «10 x lado» deja el número grande y «x lado» chico; los rangos no se parten
+  (`white-space:nowrap`); los nombres no dejan palabras solas (`text-wrap:pretty`).
+  El nombre ya no se parte a la mitad («CATHERI/NE»): `overflow-wrap:break-word`.
+- **«Día X de N»** se calcula al crear la ficha (`nuevaFicha`) y viaja en ella (`dia`,
+  `total`), porque el TV no descarga el catálogo. Solo con planes de 2 a 8 sesiones y sin
+  `meso` (HP no). Las fichas creadas antes de la v35 no lo traen y simplemente no lo muestran.
+- **Cabecera del TV:** logo a la izquierda; contadores como pastillas de color y hora
+  grande a la derecha. Sin el rótulo «Kinesiología» en la franja: la leyenda de arriba ya lo dice.
+- **Escena «Nochebuena en la costanera»** (solo TV): cielo azul noche, guirnalda de luces a
+  lo ancho, cerros y lago, costanera con baranda y farol, árbol y muñeco de nieve sobre la
+  nieve, luna llena con el trineo cruzando en silueta, gorro sobre el cerro del logo. Se
+  enciende sola del **1 de diciembre al 6 de enero** (`esNavidad()`, hora de Puerto Varas,
+  se revisa cada segundo, así que una pantalla abierta se apaga sola el 7 de enero).
+  `CONFIG.navidad = true/false` en `config.js` la fuerza.
+- **Con 10 personas o más en un TV la escena se compacta** (`body.compacta`: quedan luces y
+  gorro, cabecera de 84 px) para que la letra no baje. Decisión de Daniela.
+
+Medido con Chromium contra la v34, mismos datos de demostración, cero fichas cortadas:
+
+| TV 1920×1080 | v34 | v35 |
+|---|---|---|
+| 6 fichas | 26,0 px | 26,0 px |
+| 9 fichas (escena completa) | 20,7 px | 18,5 px |
+| 12 fichas (escena compacta) | 15,3 px | 15,0 px |
+
+En el computador de control la letra queda igual o mayor (12 fichas: 15,3 → 15,9 px).
+El costo de la escena completa (9 fichas: −2,2 px) es aceptado; si molesta, bajar el umbral
+de `compacta` en `render()`.
+
 **06-12-2026 — v34: el TV volvía a mostrar los botones; nombre más grande e Inter Tight.**
 Pedido de Daniela: cambio de diseño sin tocar funcionalidades.
 
