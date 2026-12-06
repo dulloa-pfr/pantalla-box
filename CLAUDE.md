@@ -314,6 +314,11 @@ escribe.
 
 ## Registro de correcciones
 
+**06-12-2026 — v36: el gorro del viejito del trineo se veía deforme.** Pedido de Daniela.
+Era una cúpula sobre la cabeza con la punta dibujada como un trazo grueso en gancho y el pompón
+colgando aparte; en silueta (`brightness(0)`) se leía como un garfio. Ahora es una sola forma
+rellena: gorro clásico con la punta y el pompón caídos hacia atrás. Solo cambia ese dibujo.
+
 **06-12-2026 — v35: diseño D (lenguaje del tótem) y escena de Nochebuena en el TV.**
 Elegido por Daniela entre seis propuestas (canvas «Pantalla del box — propuesta de diseño»).
 Solo apariencia: el empaquetado, el buscador, el editor y el tablero compartido no cambian.
