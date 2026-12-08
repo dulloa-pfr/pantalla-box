@@ -335,6 +335,8 @@
   .sr .si{background:var(--lima);color:#12120F}
   .sr .no{background:#4A4A45;color:var(--blanco)}
   .sr .si.paga{background:#E5484D;color:var(--blanco)}
+  .sr .op{background:#3A3A60;color:var(--blanco)}
+  .sr button{margin-bottom:6px}
   .sr .sr-n{color:var(--txt-2);font-size:12px;margin-top:6px}
   .sr button:disabled{opacity:.5;cursor:default}
   body.tv #sinres{display:none !important}
@@ -1215,7 +1217,7 @@ async function marcarProyectada(c){
 
 // Le pregunta al CMS si esa proyección ya cuenta. `alProyectar`: recién elegida
 // (avisa en pantalla); las siguientes van calladas.
-async function avisarCMS(f, alProyectar, decision){
+async function avisarCMS(f, alProyectar, decision, extra){
   // Una clase de prueba va a /entrada (no hay sesión del CMS); las viejas
   // «libre-N», sin ficha, no avisan a nadie.
   const prueba = f.origen === 'libre';
@@ -1228,7 +1230,13 @@ async function avisarCMS(f, alProyectar, decision){
   try {
     const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
                                 body: JSON.stringify({cliente_id: cid, ...(prueba ? {etiqueta: f.ses.etiqueta || ''} : {sesion_id: sid}),
-                                                      minutos: min, ...(decision ? {decision} : {})})});
+                                                      minutos: min, ...(decision ? {decision} : {}), ...(extra || {})})});
+    // Clase de prueba que no cumple (sin plan quien invita, sin reserva hoy o más de 2 al mes):
+    // el CMS dice por qué y la ficha sigue esperando otra opción.
+    if (r.status === 409){
+      const e = await r.json().catch(() => ({}));
+      if (e.noPuedeInvitar){ toast(esc(e.error || 'No se pudo anotar como clase de prueba'), true); return; }
+    }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     j = await r.json();
   } catch(e){
@@ -1251,6 +1259,9 @@ async function avisarCMS(f, alProyectar, decision){
     if (ahora.asis !== estado){ ahora.asis = estado; render(); }
     pintarSinReserva();
     if (decision === 'vino' && !j.pendiente) toast(debia ? `<b>${esc(nombre)}</b> quedó agendado con cobro pendiente` : `<b>${esc(nombre)}</b> quedó agendado`, true);
+    if (decision === 'prueba' && !j.pendiente) toast(`<b>${esc(nombre)}</b> quedó como clase de prueba${extra && extra.invita ? ` de <b>${esc(extra.invita)}</b>` : ''}, sin cobro`, true);
+    if (decision === 'pagado' && !j.pendiente) toast(`<b>${esc(nombre)}</b> quedó agendado con cobro pendiente: Dani confirma el pago`, true);
+    if (decision === 'cortesia' && !j.pendiente) toast(`<b>${esc(nombre)}</b> quedó agendado con cobro pendiente: la cortesía la autoriza Dani o Jaime`, true);
     if (alProyectar && j.pendiente && !j.sinConexion && !j.sinReserva)
       toast(`<b>${esc(nombre)}</b> no tiene reserva: se cuenta a los ${j.minutosParaContar || 20} min en pantalla`, true);
   }
@@ -1265,9 +1276,27 @@ function pintarSinReserva(){
     <div class="sr${f.sr.falta ? ' debe' : ''}" data-sr="${f.uid}">
       <b>${esc(f.cli.nombre)}</b> · sin reserva${f.sr.veces ? ` (${f.sr.veces + 1}ª vez este mes)` : ''}
       <div class="sr-t">${esc(textoSinReserva(f.sr))}</div>
-      <button class="si${f.sr.falta ? ' paga' : ''}" data-srd="vino">${f.sr.falta ? 'Asistió y paga al final de la sesión' : 'Asistió'}</button><button class="no" data-srd="mostrar">Me equivoqué de cliente</button>
-      <div class="sr-n">Si te equivocaste: sácalo y proyecta al cliente correcto.</div>
+      ${f.sr.falta ? `<button class="si paga" data-srd="vino">Asistió y paga al final de la sesión</button>
+      <button class="op" data-srd="prueba">Clase de prueba · viene con un cliente</button>
+      <button class="op" data-srd="pagado">Ya pagó, falta cargar el plan</button>
+      <button class="op" data-srd="cortesia">Cortesía (la autoriza Dani)</button>`
+        : `<button class="si" data-srd="vino">Asistió</button>`}<button class="no" data-srd="mostrar">Me equivoqué de cliente</button>
+      <div class="sr-n">${f.sr.falta ? '«Ya pagó» y «Cortesía» dejan el cobro pendiente hasta que Dani lo revise. ' : ''}Si te equivocaste: sácalo y proyecta al cliente correcto.</div>
     </div>`).join('');
+}
+// Clase de prueba (v38): ¿con quién viene? Solo clientes que están en pantalla ahora;
+// el CMS revisa que tenga plan vigente, reserva hoy y no más de 2 invitados al mes.
+function elegirQuienInvita(caja, f){
+  const ops = fichas.filter(x => x.uid !== f.uid && cliCMS(x.cli.id) && x.cli.tipo !== 'kinesiologia' && !sinResolver(x));
+  if (!ops.length){
+    toast('Proyecta primero al cliente que lo invitó: tiene que estar entrenando ahora', true);
+    return pintarSinReserva();
+  }
+  caja.querySelector('.sr-t').textContent = '¿Con quién viene? Elige al cliente que lo invitó:';
+  caja.querySelectorAll('button').forEach(b => b.remove());
+  caja.querySelector('.sr-n').insertAdjacentHTML('beforebegin',
+    ops.map(x => `<button class="op" data-srd="prueba" data-inv="${esc(x.cli.id)}" data-invn="${esc(x.cli.nombre)}">${esc(x.cli.nombre)}</button>`).join('')
+    + '<button class="no" data-srd="volver">Volver</button>');
 }
 // Tres opciones (Daniela, 5-dic-2026, tema 2 audios 6736 y 6738): con plan y
 // sesiones, «Asistió» agenda y descuenta. Sin plan o sin sesiones no aparece
@@ -1281,9 +1310,10 @@ function textoSinReserva(sr){
 }
 async function decidirSinReserva(btn){
   const caja = btn.closest('[data-sr]'), f = fichas.find(x => x.uid === caja.dataset.sr);
-  if (!f) return pintarSinReserva();
+  if (!f || btn.dataset.srd === 'volver') return pintarSinReserva();
+  if (btn.dataset.srd === 'prueba' && !btn.dataset.inv) return elegirQuienInvita(caja, f);
   caja.querySelectorAll('button').forEach(b => b.disabled = true);
-  await avisarCMS(f, false, btn.dataset.srd);
+  await avisarCMS(f, false, btn.dataset.srd, btn.dataset.inv ? {invita_id: btn.dataset.inv, invita: btn.dataset.invn || ''} : null);
   // «Me equivoqué de cliente» (Daniela, 5-dic-2026, tema 2 audio 6722): no cuenta
   // nada (el CMS lo registra igual que el antiguo «Solo mostrar») y la ficha sale
   // de la pantalla, porque no era esa persona.
@@ -1314,8 +1344,8 @@ function pedirDecision(fs){
   fs.forEach(f => { const el = document.querySelector(`#sinres [data-sr="${f.uid}"]`);
                     if (el){ el.classList.add('alerta'); setTimeout(() => el.classList.remove('alerta'), 2500); } });
   toast(fs.length === 1
-    ? `Antes de sacar a <b>${esc(fs[0].cli.nombre)}</b> elige «Asistió» o «Me equivoqué de cliente» (abajo a la derecha)`
-    : `Antes de vaciar, decide a <b>${fs.map(f => esc(f.cli.nombre)).join(', ')}</b>: «Asistió» o «Me equivoqué de cliente»`, true);
+    ? `Antes de sacar a <b>${esc(fs[0].cli.nombre)}</b> elige una opción en su aviso (abajo a la derecha)`
+    : `Antes de vaciar, elige una opción para <b>${fs.map(f => esc(f.cli.nombre)).join(', ')}</b> (abajo a la derecha)`, true);
 }
 function quitar(u){
   const i = fichas.findIndex(f => f.uid === u); if (i < 0) return;
