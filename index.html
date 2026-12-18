@@ -1038,6 +1038,7 @@ async function sincronizar(silencioso){
     const hh = new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});
     estado(`<b>CMS</b> · ${CATALOGO.length} ${MODO==='catalogo'?'clientes':'sesiones'} · ${hh}`, '');
     primeraCarga();
+    refrescarFichasCMS();
   } catch(e){
     let c = null;
     try { const x = JSON.parse(localStorage.getItem('pf_cat')||'null');
@@ -1188,6 +1189,27 @@ function urlCMS(ruta){
   return '';
 }
 const cliCMS = id => /^cl_\d+$/.test(String(id || ''));
+// v40 (Daniela, 18-dic-2026, msg 9856): las fichas que ya están en el tablero se ponen al
+// día solas —plan vigente y «X DE Y ESTA SEMANA»— sin sacarlas y volverlas a poner. Lo hace
+// el computador de control junto con cada sincronización; la TV lo recibe por el tablero.
+async function refrescarFichasCMS(){
+  if (ES_TV || (CONFIG.endpointEstado && !estadoListo)) return;
+  const u = urlCMS('semana'); if (!u) return;
+  const ids = [...new Set(fichas.filter(f => cliCMS(f.cli.id)).map(f => f.cli.id))].slice(0, 40);
+  if (!ids.length) return;
+  let mapa;
+  try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'ids=' + encodeURIComponent(ids.join(',')) + '&_=' + Date.now(), {cache:'no-store'});
+        if (!r.ok) return; mapa = (await r.json()).clientes || {}; }
+  catch(e){ return; }
+  let cambio = false;
+  for (const f of fichas){
+    const d = mapa[f.cli.id]; if (!d) continue;
+    const sem = (d.semana && d.semana.meta) ? {vino: d.semana.vino, meta: d.semana.meta} : null;
+    if (JSON.stringify(f.cli.semana || null) !== JSON.stringify(sem)){ f.cli.semana = sem; cambio = true; }
+    if (d.conPlan === true && f.cli.conPlan !== true){ f.cli.conPlan = true; cambio = true; }
+  }
+  if (cambio){ render(); empujarEstado(); }
+}
 function urlMarcar(){
   if (CONFIG.endpointMarcar) return CONFIG.endpointMarcar;
   if (CONFIG.endpointGuardar) return CONFIG.endpointGuardar.replace('/api/pantalla/guardar', '/api/pantalla/marcar');
@@ -2144,7 +2166,7 @@ if (CONFIG.endpointEstado){
   // lectura falla —sesión caída, corte, CORS—, este computador se queda
   // mirando y no escribe: publicar un tablero vacío que nunca se leyó
   // borraría el de todos los demás.
-  pedirEstado().then(j => { if (j){ if (adoptar(j)) render(); estadoListo = true; } });
+  pedirEstado().then(j => { if (j){ if (adoptar(j)) render(); estadoListo = true; refrescarFichasCMS(); } });
   tirandoT = setInterval(tirarEstado, Math.max(2, CONFIG.segundosEstado) * 1000);
 } else estadoListo = true;
 if (!ES_TV){
