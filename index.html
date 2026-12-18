@@ -1776,13 +1776,15 @@ function buscarFicha(){
     catch(e){ $('#edBusca').innerHTML = `<span class="nada">No se pudo buscar en el CMS (${esc(e.message)})</span>`; return; }
     if ($('#edNombre').value.trim() !== q) return;   // ya escribieron otra cosa
     $('#edBusca').innerHTML = (lista.length
-      ? lista.map(c => `<button data-fcli="${esc(c.id)}" data-fnom="${esc(c.nombre)}" data-fplan="${c.conPlan ? '1' : ''}" class="${c.activo ? '' : 'off'}">${esc(c.nombre)}${c.activo ? '' : ' · inactiva'}</button>`).join('')
+      ? lista.map(c => `<button data-fcli="${esc(c.id)}" data-fnom="${esc(c.nombre)}" data-fplan="${c.conPlan ? '1' : ''}" data-fsem="${c.semana && c.semana.meta ? esc(c.semana.vino + '/' + c.semana.meta) : ''}" class="${c.activo ? '' : 'off'}">${esc(c.nombre)}${c.activo ? '' : ' · inactiva'}</button>`).join('')
       : '<span class="nada">No está en el CMS.</span>')
       + '<button class="nueva" data-nueva="1">＋ Persona nueva · viene por una vez</button>';
   }, 250);
 }
 function elegirFicha(btn){
-  edCli = {id: btn.dataset.fcli, nombre: btn.dataset.fnom, conPlan: btn.dataset.fplan === '1'};
+  const fsem = (btn.dataset.fsem || '').split('/').map(Number);
+  edCli = {id: btn.dataset.fcli, nombre: btn.dataset.fnom, conPlan: btn.dataset.fplan === '1',
+           semana: fsem.length === 2 && fsem[1] > 0 ? {vino: fsem[0] || 0, meta: fsem[1]} : null};
   // v39: un cliente con plan pagado no es «clase de prueba».
   if (edCli.conPlan && /^clase de prueba$/i.test($('#edEtiq').value.trim())) $('#edEtiq').value = 'Sesión de hoy';
   $('#edNombre').value = edCli.nombre; $('#edBusca').innerHTML = ''; $('#edNueva').classList.remove('on');
@@ -1862,10 +1864,11 @@ function aplicarEdicion(){
     // Un cliente no está dos veces: su ficha pasa a la planificación pegada, en su lugar.
     ya.origen = 'libre'; ya.ses = clonar({...ses, rotulo: ses.etiqueta}); ya.cli.tipo = tipo; ya.asis = null; ya.sr = null; ya.editado = false;
     ya.cli.conPlan = ya.cli.conPlan || edCli.conPlan === true;
+    if (edCli.semana) ya.cli.semana = edCli.semana;
     f = ya;
   } else {
     if (fichas.length >= cap()){ toast(`Pantalla llena (${cap()})`, true); return null; }
-    nuevaFicha(edCli ? {id: edCli.id, nombre: edCli.nombre, tipo, conPlan: edCli.conPlan === true} : {id: 'libre-'+nLibre, nombre, tipo, profesional:'', plan:'', objetivo:'', hora:''},
+    nuevaFicha(edCli ? {id: edCli.id, nombre: edCli.nombre, tipo, conPlan: edCli.conPlan === true, semana: edCli.semana || null} : {id: 'libre-'+nLibre, nombre, tipo, profesional:'', plan:'', objetivo:'', hora:''},
                ses, 'libre');
     f = fichas[fichas.length-1];
   }
