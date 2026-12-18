@@ -371,10 +371,16 @@
   .c-dia i{display:flex;gap:3px}
   .c-dia b{display:block;width:1.7em;height:.5em;border-radius:2px;background:var(--band);opacity:.35}
   .c-dia b.on{opacity:1}
-  .c-sem{display:inline-block;margin-top:4px;padding:2px 7px;border-radius:4px;font-size:max(9.5px, calc(var(--fs, 12px) * .62));
-         font-weight:900;letter-spacing:.05em;color:var(--band);background:rgba(0,0,0,.22);white-space:nowrap}
+  /* v41 (Daniela, audio 9873): el contador se achica con la tarjeta (cqw = ancho de la
+     ficha) y, si igual no cabe, baja a dos líneas: nunca sale cortado. */
+  .c-id{container-type:inline-size}
+  .c-sem{display:inline-flex;align-items:center;gap:.45em;max-width:100%;margin-top:4px;padding:.25em .6em;border-radius:4px;
+         font-size:max(6.5px, min(calc(var(--fs, 12px) * .62), 4.6cqw));line-height:1.15;
+         font-weight:900;letter-spacing:.04em;color:var(--band);background:rgba(0,0,0,.22);white-space:normal;overflow-wrap:anywhere}
   .card.kin .c-sem{background:rgba(255,255,255,.35)}
   .c-sem.ok{background:#FFD400;color:#121212}
+  .c-sem .ico{flex:0 0 auto;width:1.35em;height:1.35em;display:block}
+  .c-sem b{font-weight:inherit;white-space:nowrap}   /* si no cabe, corta entre «SEMANA CUMPLIDA» y «5 DE 5» */
   .c-acc .c-x,.c-acc .c-ed,.c-acc .c-tv{background:rgba(0,0,0,.28);border-color:rgba(0,0,0,.15);color:var(--band)}
   .blk-title{color:#B8B8B4;font-size:.66em;font-weight:800;letter-spacing:.14em}
   .blk-head{align-items:center}
@@ -1473,6 +1479,9 @@ function metaLinea(f){
   if (!ES_TV && f.asis === 'mostrar') partes.push('error de cliente');   // solo en el computador
   return (partes.length ? partes : [serv]).join(' / ');
 }
+// v41 (Daniela, audio 9873): el confeti 🎉 no se entendía; un check grueso en círculo se lee
+// a cualquier tamaño y no depende de las fuentes de emoji del computador o la TV.
+const ICO_CUMPLIDA = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#121212"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#FFD400" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function headHTML(f, conBotones){
   const c = f.cli, s = f.ses;
   // en una clase de prueba la etiqueta ya suele decir "clase de prueba": no se repite
@@ -1487,7 +1496,7 @@ function headHTML(f, conBotones){
   // v39: «3 DE 3 ESTA SEMANA», y festejo cuando cumple su mínimo (Daniela, audio 9838).
   const sm = c.semana;
   const sem = (sm && sm.meta) ? (sm.vino >= sm.meta
-      ? `<div class="c-sem ok">🎉 ${sm.vino} DE ${sm.meta} · ¡SEMANA CUMPLIDA!</div>`
+      ? `<div class="c-sem ok">${ICO_CUMPLIDA}<span><b>SEMANA CUMPLIDA</b> <b>· ${sm.vino} DE ${sm.meta}</b></span></div>`
       : `<div class="c-sem">${sm.vino} DE ${sm.meta} ESTA SEMANA</div>`) : '';
   return `<div class="c-head">
     <div class="c-id">
