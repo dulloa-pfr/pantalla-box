@@ -1520,10 +1520,15 @@ function headHTML(f, conBotones){
       ? `<div class="c-sem ${nivel[0]}">${falta <= 0 ? ICO_CUMPLIDA : ''}<span><b>${nivel[1]}</b> <b>· ${sm.vino} DE ${sm.meta}</b></span>${falta > 0 ? barras : ''}</div>`
       : '';
   const diaVisible = sem ? '' : dia;
+  // v46 (Daniela, audio 9980): en el TV, con el termómetro puesto, «Día 2» / «Sesión de hoy» repite
+  // el número: no se muestra. Si la sesión tiene nombre propio («Empuje + estabilidad») se queda.
+  // En el computador de control sigue saliendo: el coach lo usa para saber qué día eligió.
+  const meta = metaLinea(f);
+  const metaVisible = !(ES_TV && sem && /^(d[ií]a\s*\d+|sesi[oó]n de hoy)$/i.test(meta.trim()));
   return `<div class="c-head">
     <div class="c-id">
       <div class="c-name">${esc(c.nombre)}</div>
-      <div class="c-fila"><div class="c-meta">${esc(metaLinea(f))}</div>${diaVisible}</div>${sem}
+      ${(metaVisible || diaVisible) ? `<div class="c-fila">${metaVisible ? `<div class="c-meta">${esc(meta)}</div>` : ''}${diaVisible}</div>` : ''}${sem}
     </div>
     ${conBotones?`<div class="c-acc">
        ${nTV === 2 ? `<button class="c-tv" data-tv="${f.uid}" title="Pasar al otro televisor">TV ${f.tv || 1}</button>` : ''}
