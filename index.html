@@ -380,6 +380,7 @@
   .card.kin .c-sem{background:rgba(255,255,255,.35)}
   .c-sem.ok{background:#FFD400;color:#121212}
   .c-sem .ico{flex:0 0 auto;width:1.35em;height:1.35em;display:block}
+  .c-sem .ico.emo{width:auto;height:auto;font-size:1.35em;line-height:1;font-style:normal}
   .c-sem b{font-weight:inherit;white-space:nowrap}   /* si no cabe, corta entre «SEMANA CUMPLIDA» y «5 DE 5» */
   .c-acc .c-x,.c-acc .c-ed,.c-acc .c-tv{background:rgba(0,0,0,.28);border-color:rgba(0,0,0,.15);color:var(--band)}
   .blk-title{color:#B8B8B4;font-size:.66em;font-weight:800;letter-spacing:.14em}
@@ -1479,9 +1480,8 @@ function metaLinea(f){
   if (!ES_TV && f.asis === 'mostrar') partes.push('error de cliente');   // solo en el computador
   return (partes.length ? partes : [serv]).join(' / ');
 }
-// v41 (Daniela, audio 9873): el confeti 🎉 no se entendía; un check grueso en círculo se lee
-// a cualquier tamaño y no depende de las fuentes de emoji del computador o la TV.
-const ICO_CUMPLIDA = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#121212"/><path d="M6.5 12.5l3.6 3.6 7.4-7.6" fill="none" stroke="#FFD400" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// v41 (Daniela, audio 9873): el confeti 🎉 no se entendía. v42 (msg 9887/9888): el emoji que eligió Dani, 🥳.
+const ICO_CUMPLIDA = '<span class="ico emo" aria-hidden="true">🥳</span>';   // v42: Dani 9888
 function headHTML(f, conBotones){
   const c = f.cli, s = f.ses;
   // en una clase de prueba la etiqueta ya suele decir "clase de prueba": no se repite
