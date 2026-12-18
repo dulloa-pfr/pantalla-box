@@ -378,7 +378,8 @@
          font-size:max(6.5px, min(calc(var(--fs, 12px) * .62), 4.6cqw));line-height:1.15;
          font-weight:900;letter-spacing:.04em;color:var(--band);background:rgba(0,0,0,.22);white-space:normal;overflow-wrap:anywhere}
   .card.kin .c-sem{background:rgba(255,255,255,.35)}
-  .c-sem.ok{background:#121212;color:#FFD400}
+  .c-sem.ok{background:#FFD400;color:#121212;box-shadow:0 0 0 2px #121212;font-size:max(7px, min(calc(var(--fs, 12px) * .8), 5.2cqw))}
+  .c-sem.ok .ico{width:1.7em;height:1.7em}
   .c-sem .ico{flex:0 0 auto;width:1.6em;height:1.6em;display:block}
   .c-sem .ico.emo{width:auto;height:auto;font-size:1.35em;line-height:1;font-style:normal}
   .c-sem b{font-weight:inherit;white-space:nowrap}   /* si no cabe, corta entre «SEMANA CUMPLIDA» y «5 DE 5» */
@@ -1480,9 +1481,9 @@ function metaLinea(f){
   if (!ES_TV && f.asis === 'mostrar') partes.push('error de cliente');   // solo en el computador
   return (partes.length ? partes : [serv]).join(' / ');
 }
-// v41 (Daniela, audio 9873): el confeti 🎉 no se entendía, y un emoji amarillo se pierde sobre
-// amarillo. v43 (msg 9899): eligió la «estrella feliz» amarilla sobre etiqueta negra.
-const ICO_CUMPLIDA = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.6l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" fill="#FFD400"/><circle cx="9.6" cy="10.6" r="1.2" fill="#121212"/><circle cx="14.4" cy="10.6" r="1.2" fill="#121212"/><path d="M9.3 13.2q2.7 2.6 5.4 0" fill="none" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/></svg>';
+// v41 (Daniela, audio 9873): el confeti 🎉 no se entendía. v44 (audio 9903): 🔥 «estilo WhatsApp»
+// sobre la etiqueta amarilla, como felicitación: «¡SEMANA CUMPLIDA!». Va como imagen para no depender del equipo.
+const ICO_CUMPLIDA = '<img class="ico" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPCEtLSBHZW5lcmF0b3I6IEFkb2JlIElsbHVzdHJhdG9yIDI0LjEuMiwgU1ZHIEV4cG9ydCBQbHVnLUluIC4gU1ZHIFZlcnNpb246IDYuMDAgQnVpbGQgMCkgIC0tPgo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkxheWVyXzMiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHg9IjBweCIgeT0iMHB4IgoJIHZpZXdCb3g9IjAgMCAxMjggMTI4IiBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCAxMjggMTI4OyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxnPgoJCgkJPHJhZGlhbEdyYWRpZW50IGlkPSJTVkdJRF8xXyIgY3g9IjY4Ljg4MzkiIGN5PSIxMjQuMjk2MyIgcj0iNzAuNTg3IiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KC0xIC00LjM0MzAxMWUtMDMgLTcuMTI1OTE3ZS0wMyAxLjY0MDggMTMxLjk4NTcgLTc5LjM0NTIpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CgkJPHN0b3AgIG9mZnNldD0iMC4zMTQ0IiBzdHlsZT0ic3RvcC1jb2xvcjojRkY5ODAwIi8+CgkJPHN0b3AgIG9mZnNldD0iMC42NjE2IiBzdHlsZT0ic3RvcC1jb2xvcjojRkY2RDAwIi8+CgkJPHN0b3AgIG9mZnNldD0iMC45NzE1IiBzdHlsZT0ic3RvcC1jb2xvcjojRjQ0MzM2Ii8+Cgk8L3JhZGlhbEdyYWRpZW50PgoJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8xXyk7IiBkPSJNMzUuNTYsNDAuNzNjLTAuNTcsNi4wOC0wLjk3LDE2Ljg0LDIuNjIsMjEuNDJjMCwwLTEuNjktMTEuODIsMTMuNDYtMjYuNjUKCQljNi4xLTUuOTcsNy41MS0xNC4wOSw1LjM4LTIwLjE4Yy0xLjIxLTMuNDUtMy40Mi02LjMtNS4zNC04LjI5QzUwLjU2LDUuODYsNTEuNDIsMy45Myw1My4wNSw0YzkuODYsMC40NCwyNS44NCwzLjE4LDMyLjYzLDIwLjIyCgkJYzIuOTgsNy40OCwzLjIsMTUuMjEsMS43OCwyMy4wN2MtMC45LDUuMDItNC4xLDE2LjE4LDMuMiwxNy41NWM1LjIxLDAuOTgsNy43My0zLjE2LDguODYtNi4xNGMwLjQ3LTEuMjQsMi4xLTEuNTUsMi45OC0wLjU2CgkJYzguOCwxMC4wMSw5LjU1LDIxLjgsNy43MywzMS45NWMtMy41MiwxOS42Mi0yMy4zOSwzMy45LTQzLjEzLDMzLjljLTI0LjY2LDAtNDQuMjktMTQuMTEtNDkuMzgtMzkuNjUKCQljLTIuMDUtMTAuMzEtMS4wMS0zMC43MSwxNC44OS00NS4xMUMzMy43OSwzOC4xNSwzNS43MiwzOS4xMSwzNS41Niw0MC43M3oiLz4KCTxnPgoJCQoJCQk8cmFkaWFsR3JhZGllbnQgaWQ9IlNWR0lEXzJfIiBjeD0iNjQuOTIxMSIgY3k9IjU0LjA2MjEiIHI9IjczLjg1OTkiIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoLTAuMDEwMSAwLjk5OTkgMC43NTI1IDcuNjAzNzc3ZS0wMyAyNi4xNTM4IC0xMS4yNjY4KSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgoJCQk8c3RvcCAgb2Zmc2V0PSIwLjIxNDEiIHN0eWxlPSJzdG9wLWNvbG9yOiNGRkYxNzYiLz4KCQkJPHN0b3AgIG9mZnNldD0iMC4zMjc1IiBzdHlsZT0ic3RvcC1jb2xvcjojRkZGMjdEIi8+CgkJCTxzdG9wICBvZmZzZXQ9IjAuNDg2OCIgc3R5bGU9InN0b3AtY29sb3I6I0ZGRjQ4RiIvPgoJCQk8c3RvcCAgb2Zmc2V0PSIwLjY3MjIiIHN0eWxlPSJzdG9wLWNvbG9yOiNGRkY3QUQiLz4KCQkJPHN0b3AgIG9mZnNldD0iMC43OTMxIiBzdHlsZT0ic3RvcC1jb2xvcjojRkZGOUM0Ii8+CgkJCTxzdG9wICBvZmZzZXQ9IjAuODIyMSIgc3R5bGU9InN0b3AtY29sb3I6I0ZGRjhCRDtzdG9wLW9wYWNpdHk6MC44MDQiLz4KCQkJPHN0b3AgIG9mZnNldD0iMC44NjI3IiBzdHlsZT0ic3RvcC1jb2xvcjojRkZGNkFCO3N0b3Atb3BhY2l0eTowLjUyOSIvPgoJCQk8c3RvcCAgb2Zmc2V0PSIwLjkxMDEiIHN0eWxlPSJzdG9wLWNvbG9yOiNGRkYzOEQ7c3RvcC1vcGFjaXR5OjAuMjA4OCIvPgoJCQk8c3RvcCAgb2Zmc2V0PSIwLjk0MDkiIHN0eWxlPSJzdG9wLWNvbG9yOiNGRkYxNzY7c3RvcC1vcGFjaXR5OjAiLz4KCQk8L3JhZGlhbEdyYWRpZW50PgoJCTxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfMl8pOyIgZD0iTTc2LjExLDc3LjQyYy05LjA5LTExLjctNS4wMi0yNS4wNS0yLjc5LTMwLjM3YzAuMy0wLjctMC41LTEuMzYtMS4xMy0wLjkzCgkJCWMtMy45MSwyLjY2LTExLjkyLDguOTItMTUuNjUsMTcuNzNjLTUuMDUsMTEuOTEtNC42OSwxNy43NC0xLjcsMjQuODZjMS44LDQuMjktMC4yOSw1LjItMS4zNCw1LjM2CgkJCWMtMS4wMiwwLjE2LTEuOTYtMC41Mi0yLjcxLTEuMjNjLTIuMTUtMi4wNS0zLjctNC43Mi00LjQ0LTcuNmMtMC4xNi0wLjYyLTAuOTctMC43OS0xLjM0LTAuMjhjLTIuOCwzLjg3LTQuMjUsMTAuMDgtNC4zMiwxNC40NwoJCQlDNDAuNDcsMTEzLDUxLjY4LDEyNCw2NS4yNCwxMjRjMTcuMDksMCwyOS41NC0xOC45LDE5LjcyLTM0LjdDODIuMTEsODQuNyw3OS40Myw4MS42OSw3Ni4xMSw3Ny40MnoiLz4KCTwvZz4KPC9nPgo8L3N2Zz4K">';   // 🔥 de Noto Emoji (Google, licencia libre): igual en todo equipo
 function headHTML(f, conBotones){
   const c = f.cli, s = f.ses;
   // en una clase de prueba la etiqueta ya suele decir "clase de prueba": no se repite
@@ -1497,7 +1498,7 @@ function headHTML(f, conBotones){
   // v39: «3 DE 3 ESTA SEMANA», y festejo cuando cumple su mínimo (Daniela, audio 9838).
   const sm = c.semana;
   const sem = (sm && sm.meta) ? (sm.vino >= sm.meta
-      ? `<div class="c-sem ok">${ICO_CUMPLIDA}<span><b>SEMANA CUMPLIDA</b> <b>· ${sm.vino} DE ${sm.meta}</b></span></div>`
+      ? `<div class="c-sem ok">${ICO_CUMPLIDA}<span><b>¡SEMANA CUMPLIDA!</b> <b>· ${sm.vino} DE ${sm.meta}</b></span></div>`
       : `<div class="c-sem">${sm.vino} DE ${sm.meta} ESTA SEMANA</div>`) : '';
   return `<div class="c-head">
     <div class="c-id">
