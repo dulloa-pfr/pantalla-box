@@ -371,6 +371,10 @@
   .c-dia i{display:flex;gap:3px}
   .c-dia b{display:block;width:1.7em;height:.5em;border-radius:2px;background:var(--band);opacity:.35}
   .c-dia b.on{opacity:1}
+  .c-sem{display:inline-block;margin-top:4px;padding:2px 7px;border-radius:4px;font-size:max(9.5px, calc(var(--fs, 12px) * .62));
+         font-weight:900;letter-spacing:.05em;color:var(--band);background:rgba(0,0,0,.22);white-space:nowrap}
+  .card.kin .c-sem{background:rgba(255,255,255,.35)}
+  .c-sem.ok{background:#FFD400;color:#121212}
   .c-acc .c-x,.c-acc .c-ed,.c-acc .c-tv{background:rgba(0,0,0,.28);border-color:rgba(0,0,0,.15);color:var(--band)}
   .blk-title{color:#B8B8B4;font-size:.66em;font-weight:800;letter-spacing:.14em}
   .blk-head{align-items:center}
@@ -815,7 +819,9 @@ function desdeCatalogo(json){
     plan: (c.plan && c.plan.nombre) || '', hora: '',
     hp: c.hp ? {deporte: c.hp.deporte || '', actual: c.hp.actual || null} : null,
     debeRenovar: c.debeRenovar === true,
-    sinPlan: c.sinPlan === true,   // v27: lo decide el CMS; sin la marca se ve como siempre
+    sinPlan: c.sinPlan === true,
+    // v39: «X de Y esta semana» (Daniela, 18-dic-2026, audio 9838). Lo calcula el CMS desde la asistencia.
+    semana: (c.semana && c.semana.meta) ? {vino: Number(c.semana.vino) || 0, meta: Number(c.semana.meta)} : null,   // v27: lo decide el CMS; sin la marca se ve como siempre
     sesiones: ponerRotulos((c.sesiones || []).map((s, j) => ({
       id: String(s.id ?? (i+'-'+j)), etiqueta: s.etiqueta || ('Sesión ' + (j+1)),
       titulo: s.titulo || '', hecha: !!s.hecha, bloques: limpiaBloques(s.bloques),
@@ -1075,7 +1081,8 @@ function nuevaFicha(cli, ses, origen, tv){
   const dia = (pos >= 0 && lista.length >= 2 && lista.length <= 8 && !ses.meso) ? {dia: pos + 1, total: lista.length} : {};
   fichas.push({uid: uid(), origen: origen || 'cms', editado: false, tv: tv || tvMasLibre(), ...dia,
     cli: {id: cli.id, nombre: cli.nombre, tipo: cli.tipo, profesional: cli.profesional || '',
-          plan: cli.plan || '', objetivo: cli.objetivo || '', hora: cli.hora || ''},
+          plan: cli.plan || '', objetivo: cli.objetivo || '', hora: cli.hora || '',
+          semana: cli.semana || null, conPlan: cli.conPlan === true || (origen || 'cms') === 'cms'},
     ses: clonar({id: ses.id, etiqueta: ses.etiqueta || '', titulo: ses.titulo || '',
                  rotulo: ses.rotulo || ses.titulo || ses.etiqueta || '', bloques: ses.bloques})});
 }
@@ -1431,7 +1438,9 @@ function metaLinea(f){
   // sesión. El servicio queda solo si no hay nada más que decir.
   const serv = c.tipo === 'kinesiologia' ? 'Kinesiología' : 'Entrenamiento';
   const partes = [];
-  if (f.origen === 'libre') partes.push('Clase de prueba');
+  // v39 (Daniela, audio 9842): «Clase de prueba» solo para quien viene sin plan (prueba o
+  // sesión puntual). Un cliente con plan pagado y la planificación escrita aquí ve su sesión.
+  if (f.origen === 'libre') partes.push(c.conPlan ? ((s.etiqueta && !/prueba/i.test(s.etiqueta)) ? s.etiqueta : 'Sesión de hoy') : 'Clase de prueba');
   else {
     const etiq = s.rotulo || s.titulo || s.etiqueta || '';
     if (etiq) partes.push(etiq);
@@ -1453,10 +1462,15 @@ function headHTML(f, conBotones){
   // columnas angostas); la sesión y el "Día 1 de 2" van en la línea de abajo.
   const dia = (f.dia && f.origen !== 'libre') ? `<span class="c-dia">DÍA ${f.dia} DE ${f.total}<i>${
         Array.from({length: f.total}, (_, i) => `<b${i < f.dia ? ' class="on"' : ''}></b>`).join('')}</i></span>` : '';
+  // v39: «3 DE 3 ESTA SEMANA», y festejo cuando cumple su mínimo (Daniela, audio 9838).
+  const sm = c.semana;
+  const sem = (sm && sm.meta) ? (sm.vino >= sm.meta
+      ? `<div class="c-sem ok">🎉 ${sm.vino} DE ${sm.meta} · ¡SEMANA CUMPLIDA!</div>`
+      : `<div class="c-sem">${sm.vino} DE ${sm.meta} ESTA SEMANA</div>`) : '';
   return `<div class="c-head">
     <div class="c-id">
       <div class="c-name">${esc(c.nombre)}</div>
-      <div class="c-fila"><div class="c-meta">${esc(metaLinea(f))}</div>${dia}</div>
+      <div class="c-fila"><div class="c-meta">${esc(metaLinea(f))}</div>${dia}</div>${sem}
     </div>
     ${conBotones?`<div class="c-acc">
        ${nTV === 2 ? `<button class="c-tv" data-tv="${f.uid}" title="Pasar al otro televisor">TV ${f.tv || 1}</button>` : ''}
@@ -1762,13 +1776,15 @@ function buscarFicha(){
     catch(e){ $('#edBusca').innerHTML = `<span class="nada">No se pudo buscar en el CMS (${esc(e.message)})</span>`; return; }
     if ($('#edNombre').value.trim() !== q) return;   // ya escribieron otra cosa
     $('#edBusca').innerHTML = (lista.length
-      ? lista.map(c => `<button data-fcli="${esc(c.id)}" data-fnom="${esc(c.nombre)}" class="${c.activo ? '' : 'off'}">${esc(c.nombre)}${c.activo ? '' : ' · inactiva'}</button>`).join('')
+      ? lista.map(c => `<button data-fcli="${esc(c.id)}" data-fnom="${esc(c.nombre)}" data-fplan="${c.conPlan ? '1' : ''}" class="${c.activo ? '' : 'off'}">${esc(c.nombre)}${c.activo ? '' : ' · inactiva'}</button>`).join('')
       : '<span class="nada">No está en el CMS.</span>')
       + '<button class="nueva" data-nueva="1">＋ Persona nueva · viene por una vez</button>';
   }, 250);
 }
 function elegirFicha(btn){
-  edCli = {id: btn.dataset.fcli, nombre: btn.dataset.fnom};
+  edCli = {id: btn.dataset.fcli, nombre: btn.dataset.fnom, conPlan: btn.dataset.fplan === '1'};
+  // v39: un cliente con plan pagado no es «clase de prueba».
+  if (edCli.conPlan && /^clase de prueba$/i.test($('#edEtiq').value.trim())) $('#edEtiq').value = 'Sesión de hoy';
   $('#edNombre').value = edCli.nombre; $('#edBusca').innerHTML = ''; $('#edNueva').classList.remove('on');
   previa();
 }
@@ -1839,16 +1855,17 @@ function aplicarEdicion(){
     toast('Elige a la persona de la lista: tiene que tener su ficha en el CMS', true); return null;
   }
   nLibre++;
-  const ses = {id: 'ls'+nLibre, etiqueta: etiq || 'Clase de prueba', titulo:'', bloques: bl};
+  const ses = {id: 'ls'+nLibre, etiqueta: etiq || (edCli && edCli.conPlan ? 'Sesión de hoy' : 'Clase de prueba'), titulo:'', bloques: bl};
   let f;
   const ya = edCli ? fichas.find(x => x.cli.id === edCli.id) : null;
   if (ya){
     // Un cliente no está dos veces: su ficha pasa a la planificación pegada, en su lugar.
     ya.origen = 'libre'; ya.ses = clonar({...ses, rotulo: ses.etiqueta}); ya.cli.tipo = tipo; ya.asis = null; ya.sr = null; ya.editado = false;
+    ya.cli.conPlan = ya.cli.conPlan || edCli.conPlan === true;
     f = ya;
   } else {
     if (fichas.length >= cap()){ toast(`Pantalla llena (${cap()})`, true); return null; }
-    nuevaFicha(edCli ? {id: edCli.id, nombre: edCli.nombre, tipo} : {id: 'libre-'+nLibre, nombre, tipo, profesional:'', plan:'', objetivo:'', hora:''},
+    nuevaFicha(edCli ? {id: edCli.id, nombre: edCli.nombre, tipo, conPlan: edCli.conPlan === true} : {id: 'libre-'+nLibre, nombre, tipo, profesional:'', plan:'', objetivo:'', hora:''},
                ses, 'libre');
     f = fichas[fichas.length-1];
   }
