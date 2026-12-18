@@ -383,6 +383,17 @@
   .c-sem .ico{flex:0 0 auto;width:1.6em;height:1.6em;display:block}
   .c-sem .ico.emo{width:auto;height:auto;font-size:1.35em;line-height:1;font-style:normal}
   .c-sem b{font-weight:inherit;white-space:nowrap}   /* si no cabe, corta entre «SEMANA CUMPLIDA» y «5 DE 5» */
+  /* v45 (Daniela, audio 9965): un solo indicador por ficha, que sube de color con la semana:
+     blanco al partir → naranjo cuando le falta 1 → amarillo 🔥 al cumplir. Reemplaza al «DÍA X DE Y». */
+  /* v45 (audio 9973): «termómetro» de la semana: mientras más sesiones, más caliente el color. */
+  .c-id .c-sem.t1,.c-id .c-sem.t2,.c-id .c-sem.t3,.c-id .c-sem.t4{font-size:max(7px, min(calc(var(--fs, 12px) * .8), 5.2cqw));box-shadow:0 0 0 2px #121212}
+  .c-id .c-sem.t1{background:#FFE14D;color:#121212}
+  .c-id .c-sem.t2{background:#FFA21F;color:#121212}
+  .c-id .c-sem.t3{background:#FF5E1A;color:#121212}
+  .c-id .c-sem.t4{background:#E3122B;color:#FFFFFF}
+  .c-sem i{display:inline-flex;gap:.22em;flex:0 0 auto}
+  .c-sem i u{display:block;width:1.15em;height:.5em;border-radius:2px;background:currentColor;opacity:.25;text-decoration:none}
+  .c-sem i u.on{opacity:1}
   .c-acc .c-x,.c-acc .c-ed,.c-acc .c-tv{background:rgba(0,0,0,.28);border-color:rgba(0,0,0,.15);color:var(--band)}
   .blk-title{color:#B8B8B4;font-size:.66em;font-weight:800;letter-spacing:.14em}
   .blk-head{align-items:center}
@@ -1496,14 +1507,23 @@ function headHTML(f, conBotones){
   const dia = (f.dia && f.origen !== 'libre') ? `<span class="c-dia">DÍA ${f.dia} DE ${f.total}<i>${
         Array.from({length: f.total}, (_, i) => `<b${i < f.dia ? ' class="on"' : ''}></b>`).join('')}</i></span>` : '';
   // v39: «3 DE 3 ESTA SEMANA», y festejo cuando cumple su mínimo (Daniela, audio 9838).
+  // v45 (Daniela, audio 9965): si hay contador semanal, es el único indicador (sin «DÍA X DE Y»)
+  // y cambia de color: blanco → naranjo cuando le falta 1 → amarillo 🔥 al cumplir.
   const sm = c.semana;
-  const sem = (sm && sm.meta) ? (sm.vino >= sm.meta
-      ? `<div class="c-sem ok">${ICO_CUMPLIDA}<span><b>¡SEMANA CUMPLIDA!</b> <b>· ${sm.vino} DE ${sm.meta}</b></span></div>`
-      : `<div class="c-sem">${sm.vino} DE ${sm.meta} ESTA SEMANA</div>`) : '';
+  const barras = sm && sm.meta ? `<i>${Array.from({length: Math.min(sm.meta, 6)}, (_, i) => `<u${i < sm.vino ? ' class="on"' : ''}></u>`).join('')}</i>` : '';
+  // Niveles por lo que le falta: ≥3 «¡BUEN INICIO!» (amarillo) · 2 «¡CALENTANDO!» (naranjo)
+  // · 1 «¡FALTA 1!» (naranjo rojizo) · 0 «¡SEMANA CUMPLIDA!» 🔥 (rojo).
+  const falta = sm && sm.meta ? sm.meta - sm.vino : 0;
+  const nivel = falta <= 0 ? ['t4', '¡SEMANA CUMPLIDA!'] : falta === 1 ? ['t3', '¡FALTA 1!']
+              : falta === 2 ? ['t2', '¡CALENTANDO!'] : ['t1', '¡BUEN INICIO!'];
+  const sem = (sm && sm.meta)
+      ? `<div class="c-sem ${nivel[0]}">${falta <= 0 ? ICO_CUMPLIDA : ''}<span><b>${nivel[1]}</b> <b>· ${sm.vino} DE ${sm.meta}</b></span>${falta > 0 ? barras : ''}</div>`
+      : '';
+  const diaVisible = sem ? '' : dia;
   return `<div class="c-head">
     <div class="c-id">
       <div class="c-name">${esc(c.nombre)}</div>
-      <div class="c-fila"><div class="c-meta">${esc(metaLinea(f))}</div>${dia}</div>${sem}
+      <div class="c-fila"><div class="c-meta">${esc(metaLinea(f))}</div>${diaVisible}</div>${sem}
     </div>
     ${conBotones?`<div class="c-acc">
        ${nTV === 2 ? `<button class="c-tv" data-tv="${f.uid}" title="Pasar al otro televisor">TV ${f.tv || 1}</button>` : ''}
