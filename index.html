@@ -378,8 +378,8 @@
          font-size:max(6.5px, min(calc(var(--fs, 12px) * .62), 4.6cqw));line-height:1.15;
          font-weight:900;letter-spacing:.04em;color:var(--band);background:rgba(0,0,0,.22);white-space:normal;overflow-wrap:anywhere}
   .card.kin .c-sem{background:rgba(255,255,255,.35)}
-  .c-sem.ok{background:#FFD400;color:#121212}
-  .c-sem .ico{flex:0 0 auto;width:1.35em;height:1.35em;display:block}
+  .c-sem.ok{background:#121212;color:#FFD400}
+  .c-sem .ico{flex:0 0 auto;width:1.6em;height:1.6em;display:block}
   .c-sem .ico.emo{width:auto;height:auto;font-size:1.35em;line-height:1;font-style:normal}
   .c-sem b{font-weight:inherit;white-space:nowrap}   /* si no cabe, corta entre «SEMANA CUMPLIDA» y «5 DE 5» */
   .c-acc .c-x,.c-acc .c-ed,.c-acc .c-tv{background:rgba(0,0,0,.28);border-color:rgba(0,0,0,.15);color:var(--band)}
@@ -1480,8 +1480,9 @@ function metaLinea(f){
   if (!ES_TV && f.asis === 'mostrar') partes.push('error de cliente');   // solo en el computador
   return (partes.length ? partes : [serv]).join(' / ');
 }
-// v41 (Daniela, audio 9873): el confeti 🎉 no se entendía. v42 (msg 9887/9888): el emoji que eligió Dani, 🥳.
-const ICO_CUMPLIDA = '<span class="ico emo" aria-hidden="true">🥳</span>';   // v42: Dani 9888
+// v41 (Daniela, audio 9873): el confeti 🎉 no se entendía, y un emoji amarillo se pierde sobre
+// amarillo. v43 (msg 9899): eligió la «estrella feliz» amarilla sobre etiqueta negra.
+const ICO_CUMPLIDA = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.6l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" fill="#FFD400"/><circle cx="9.6" cy="10.6" r="1.2" fill="#121212"/><circle cx="14.4" cy="10.6" r="1.2" fill="#121212"/><path d="M9.3 13.2q2.7 2.6 5.4 0" fill="none" stroke="#121212" stroke-width="1.6" stroke-linecap="round"/></svg>';
 function headHTML(f, conBotones){
   const c = f.cli, s = f.ses;
   // en una clase de prueba la etiqueta ya suele decir "clase de prueba": no se repite
