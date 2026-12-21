@@ -292,6 +292,17 @@
   .zswitch button{font-size:14px;font-weight:800;color:var(--txt);background:var(--card-2);
                   border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer}
   .zswitch button:hover{border-color:var(--acc);color:var(--acc-txt)}
+  /* v47 · Desafío del mes en la ficha ampliada (Daniela, tema 10, audio 10569, 21-dic-2026) */
+  .zdes{padding:12px 32px 14px;border-bottom:1px solid var(--line-soft);background:#1A1A18}
+  .zdes h4{margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--txt-3)}
+  .zdes .fila{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}
+  .zdes .nom{font-size:16px;font-weight:800;color:var(--txt);min-width:220px}
+  .zdes .mej{font-size:13px;color:var(--txt-2);min-width:170px}
+  .zdes input,.zdes select{font:inherit;font-size:15px;background:var(--card-2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+  .zdes input{width:110px}
+  .zdes button{font-size:14px;font-weight:800;color:#111;background:var(--ent-txt);border:0;padding:8px 14px;border-radius:8px;cursor:pointer}
+  .zdes button[disabled]{opacity:.5;cursor:wait}
+  .zdes .msg{font-size:13px;color:var(--txt-3)}
   .zclose{position:fixed;top:24px;right:28px;z-index:71;width:44px;height:44px;border-radius:50%;
           background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:19px;cursor:pointer;display:none}
   .zclose:hover{border-color:var(--lima);color:var(--lima)}
@@ -1963,8 +1974,54 @@ function zopen(u){
   z.innerHTML = headHTML(f, false)
     + (otras.length ? `<div class="zswitch"><span>Cambiar sesión:</span>${
         otras.map(s => `<button data-cid="${esc(cli.id)}" data-sid="${esc(s.id)}">${esc(s.rotulo || s.titulo || s.etiqueta)}${s.hecha?' ✓':''}</button>`).join('')}</div>` : '')
+    + (cliCMS(f.cli.id) && !kin && urlCMS('desafios') ? `<div class="zdes" id="zdes"><h4>🏆 Desafío del mes</h4><div class="msg">Cargando…</div></div>` : '')
     + `<div class="c-body">${blocksHTML(f.ses)}</div>`;
   $('#zoom').classList.add('on'); $('#zclose').style.display='block';
+  if ($('#zdes')) cargarDesafios(f.cli.id);
+}
+
+/* v47 · Desafío del mes (Daniela, tema 10, audio 10569, 21-dic-2026): al ampliar la ficha
+   de alguien, el profesional anota su resultado acá, sin entrar al CMS. Queda en el CMS
+   (/desafios), en la app del cliente y en el tótem. GET /api/pantalla/desafios y
+   POST /api/pantalla/desafio-resultado, deducidas de endpointGuardar como las demás. */
+let desCli = null;
+function pintarDesafios(d){
+  const box = $('#zdes'); if (!box) return;
+  if (!d || !Array.isArray(d.desafios) || !d.desafios.length){ box.remove(); return; }
+  const cats = d.categorias || [];
+  const selCat = d.categoria ? '' : `<select data-descat aria-label="Categoría"><option value="">Categoría…</option>${
+    cats.map(c => `<option value="${esc(c.valor)}">${esc(c.etiqueta)}</option>`).join('')}</select>`;
+  box.innerHTML = `<h4>🏆 Desafío del mes${d.categoria ? ' · ' + esc((cats.find(c => c.valor === d.categoria) || {}).etiqueta || '') : ''}</h4>`
+    + d.desafios.map(x => `<form class="fila" data-des="${x.id}">
+        <span class="nom">${esc(x.nombre)}</span>
+        <span class="mej">${x.mejor ? `Mejor: <b>${esc(x.mejor.texto)}</b> · ${x.mejor.puesto}º de ${x.mejor.de}` : 'Sin marca este mes'}</span>
+        <input inputmode="decimal" placeholder="${esc(x.unidad)}" data-desval required>
+        ${selCat}<button type="submit">Anotar</button></form>`).join('');
+}
+async function cargarDesafios(cid){
+  desCli = cid;
+  try {
+    const u = urlCMS('desafios');
+    const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'cliente=' + encodeURIComponent(cid) + '&_=' + Date.now(), {cache:'no-store'});
+    if (desCli !== cid) return;
+    if (!r.ok){ const b = $('#zdes'); if (b) b.querySelector('.msg').textContent = 'No se pudieron cargar los desafíos (CMS respondió ' + r.status + ').'; return; }
+    pintarDesafios(await r.json());
+  } catch(e){ const b = $('#zdes'); if (b) b.querySelector('.msg').textContent = 'Sin conexión con el CMS: no se cargaron los desafíos.'; }
+}
+async function anotarDesafio(form){
+  const val = form.querySelector('[data-desval]').value.trim();
+  const sel = form.querySelector('[data-descat]');
+  if (!val) return;
+  if (sel && !sel.value){ toast('Elige la categoría: la ficha no tiene el sexo', true); return; }
+  const btn = form.querySelector('button'); btn.disabled = true;
+  try {
+    const r = await fetch(urlCMS('desafio-resultado'), { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({cliente_id: desCli, desafio_id: +form.dataset.des, valor: val, categoria: sel ? sel.value : undefined}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok){ toast('No se anotó: <b>' + esc(j.error || ('el CMS respondió ' + r.status)) + '</b>', true); btn.disabled = false; return; }
+    toast('🏆 Anotado en el desafío', true);
+    pintarDesafios(j);
+  } catch(e){ toast('Sin conexión con el CMS: <b>no se anotó</b>, inténtalo de nuevo', true); btn.disabled = false; }
 }
 const zclose = () => { $('#zoom').classList.remove('on'); $('#zclose').style.display='none'; zkey=null; };
 
@@ -2037,6 +2094,7 @@ if (!ES_TV){
   };
   $('#buscador').addEventListener('click', e => { if (e.target.id === 'buscador') cerrarBuscador(); });
   $('#zoom').addEventListener('click', e => { if (e.target.id === 'zoom') zclose(); });
+  $('#zoom').addEventListener('submit', e => { const f = e.target.closest('[data-des]'); if (f){ e.preventDefault(); anotarDesafio(f); } });
   $('#zclose').onclick = zclose;
   $('#edTxt').addEventListener('input', previa);
   $('#edNombre').addEventListener('input', buscarFicha);
