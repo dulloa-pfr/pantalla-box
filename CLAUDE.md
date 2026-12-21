@@ -314,6 +314,12 @@ escribe.
 
 ## Registro de correcciones
 
+**21-12-2026 — v47: Desafío del mes en la ficha ampliada.** Pedido de Daniela (msg 10569/10583). Al tocar a un
+cliente de entrenamiento (`cl_`), el zoom muestra una fila por desafío del mes con un campo para anotar el resultado
+y, si la ficha no tiene sexo, un selector de categoría. Lee `GET /api/pantalla/desafios?cliente=cl_N` y escribe con
+`POST /api/pantalla/desafio-resultado` (CMS PR 316); las URLs salen de `urlCMS()`, así que `config.js` no se toca.
+Se anota a TODOS los que participan, no solo los récords. Kinesiología no lo muestra.
+
 **06-12-2026 — v36: el gorro del viejito del trineo se veía deforme.** Pedido de Daniela.
 Era una cúpula sobre la cabeza con la punta dibujada como un trazo grueso en gancho y el pompón
 colgando aparte; en silueta (`brightness(0)`) se leía como un garfio. Ahora es una sola forma
