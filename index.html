@@ -391,6 +391,10 @@
   /* v41 (Daniela, audio 9873): el contador se achica con la tarjeta (cqw = ancho de la
      ficha) y, si igual no cabe, baja a dos líneas: nunca sale cortado. */
   .c-id{container-type:inline-size}
+  /* v49 · hito del día (también en el TV) y molestia reciente (solo en el computador del coach) */
+  .c-hito{margin-top:4px;font-size:max(9px, calc(var(--fs, 12px) * .6));font-weight:800;color:#ffd166;letter-spacing:.02em}
+  .c-mol{display:inline-block;margin-top:4px;padding:.2em .55em;border-radius:4px;font-size:max(9px, calc(var(--fs, 12px) * .58));font-weight:800;background:#5a3a00;color:#ffcf7a}
+  .c-mol.alerta{background:#6b0f0f;color:#ffb4b4}
   .c-sem{display:inline-flex;align-items:center;gap:.45em;max-width:100%;margin-top:4px;padding:.25em .6em;border-radius:4px;
          font-size:max(6.5px, min(calc(var(--fs, 12px) * .62), 4.6cqw));line-height:1.15;
          font-weight:900;letter-spacing:.04em;color:var(--band);background:rgba(0,0,0,.22);white-space:normal;overflow-wrap:anywhere}
@@ -858,6 +862,9 @@ function desdeCatalogo(json){
     sinPlan: c.sinPlan === true,
     // v39: «X de Y esta semana» (Daniela, 18-dic-2026, audio 9838). Lo calcula el CMS desde la asistencia.
     semana: (c.semana && c.semana.meta) ? {vino: Number(c.semana.vino) || 0, meta: Number(c.semana.meta)} : null,   // v27: lo decide el CMS; sin la marca se ve como siempre
+    // v49 (Daniela, tema 10, audio 10686 y msg 10614): molestia reciente con triaje e hito del día. Los decide el CMS.
+    molestia: (c.molestia && (c.molestia.nivel === 'atencion' || c.molestia.nivel === 'alerta')) ? {nivel: c.molestia.nivel, zona: c.molestia.zona || ''} : null,
+    hito: typeof c.hito === 'string' ? c.hito : '',
     sesiones: ponerRotulos((c.sesiones || []).map((s, j) => ({
       id: String(s.id ?? (i+'-'+j)), etiqueta: s.etiqueta || ('Sesión ' + (j+1)),
       titulo: s.titulo || '', hecha: !!s.hecha, bloques: limpiaBloques(s.bloques),
@@ -1119,7 +1126,7 @@ function nuevaFicha(cli, ses, origen, tv){
   fichas.push({uid: uid(), origen: origen || 'cms', editado: false, tv: tv || tvMasLibre(), ...dia,
     cli: {id: cli.id, nombre: cli.nombre, tipo: cli.tipo, profesional: cli.profesional || '',
           plan: cli.plan || '', objetivo: cli.objetivo || '', hora: cli.hora || '',
-          semana: cli.semana || null, conPlan: cli.conPlan === true || (origen || 'cms') === 'cms'},
+          semana: cli.semana || null, hito: cli.hito || '', conPlan: cli.conPlan === true || (origen || 'cms') === 'cms'},
     ses: clonar({id: ses.id, etiqueta: ses.etiqueta || '', titulo: ses.titulo || '',
                  rotulo: ses.rotulo || ses.titulo || ses.etiqueta || '', bloques: ses.bloques})});
 }
@@ -1540,12 +1547,17 @@ function headHTML(f, conBotones){
   // v46 (Daniela, audio 9980): en el TV, con el termómetro puesto, «Día 2» / «Sesión de hoy» repite
   // el número: no se muestra. Si la sesión tiene nombre propio («Empuje + estabilidad») se queda.
   // En el computador de control sigue saliendo: el coach lo usa para saber qué día eligió.
+  // v49: el hito («3 meses en Patagonia») sale también en el TV, sutil y solo ese día. La molestia es un dato de
+  // salud: SOLO en el computador del coach, y se lee del catálogo (no se guarda en la ficha, que viaja al TV).
+  const hito = c.hito ? `<div class="c-hito">🎉 ${esc(c.hito)}</div>` : '';
+  const mol = ES_TV ? null : ((CATALOGO.find(x => x.id === c.id) || {}).molestia || null);
+  const molH = mol ? `<div class="c-mol ${mol.nivel}">${mol.nivel === 'alerta' ? '⚠️ Posible lesión' : '⚠️ Dolor'}${mol.zona ? ': ' + esc(mol.zona) : ''}</div>` : '';
   const meta = metaLinea(f);
   const metaVisible = !(ES_TV && sem && /^(d[ií]a\s*\d+|sesi[oó]n de hoy)$/i.test(meta.trim()));
   return `<div class="c-head">
     <div class="c-id">
       <div class="c-name">${esc(c.nombre)}</div>
-      ${(metaVisible || diaVisible) ? `<div class="c-fila">${metaVisible ? `<div class="c-meta">${esc(meta)}</div>` : ''}${diaVisible}</div>` : ''}${sem}
+      ${(metaVisible || diaVisible) ? `<div class="c-fila">${metaVisible ? `<div class="c-meta">${esc(meta)}</div>` : ''}${diaVisible}</div>` : ''}${sem}${hito}${molH}
     </div>
     ${conBotones?`<div class="c-acc">
        ${nTV === 2 ? `<button class="c-tv" data-tv="${f.uid}" title="Pasar al otro televisor">TV ${f.tv || 1}</button>` : ''}

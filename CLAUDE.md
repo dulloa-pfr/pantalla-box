@@ -820,3 +820,10 @@ lanzar uno a mano.
     versiones distintas en el box. Falta que la pantalla detecte que hay versión
     nueva y **se recargue sola**. Hoy esa pieza no existe, y es la explicación de
     fondo de por qué un defecto ya corregido se siguió viendo en el box.
+
+**22-12-2026 — v49: molestia reciente e hito del día.** Plan de fidelización de Daniela (tema 10, audio 10686: «objetivo
++ molestia sí, con triaje»; msg 10614: hito sutil, solo ese día). El catálogo trae `molestia {nivel, zona}` (dolor o
+posible lesión de los últimos 7 días; lo leve no viene) e `hito` («3 meses en Patagonia», solo el día exacto de los
+1/3/6/12 meses), CMS PR 338. El hito sale bajo el nombre también en el TV. **La molestia es dato de salud: solo en el
+computador del coach** — se lee de `CATALOGO` al dibujar (el TV no lo descarga) y no se guarda en la ficha, que es la
+que viaja al TV por el estado compartido. El objetivo ya salía (`plan.objetivo`).
