@@ -320,6 +320,11 @@ y, si la ficha no tiene sexo, un selector de categoría. Lee `GET /api/pantalla/
 `POST /api/pantalla/desafio-resultado` (CMS PR 316); las URLs salen de `urlCMS()`, así que `config.js` no se toca.
 Se anota a TODOS los que participan, no solo los récords. Kinesiología no lo muestra.
 
+**22-12-2026 — v48: corregir un desafío mal anotado.** Pedido de Daniela (tema 2, audio 11018). El aviso de «Anotado»
+trae «Deshacer»; bajo cada desafío salen los intentos de hoy de esa persona con una ✕; si el número es más del doble o
+menos de la mitad de su mejor marca, pide confirmar. Borra con `POST /api/pantalla/desafio-resultado-borrar`
+(CMS PR 334), que solo acepta intentos de hoy y de esa persona; los anteriores se corrigen en el CMS (/desafios).
+
 **06-12-2026 — v36: el gorro del viejito del trineo se veía deforme.** Pedido de Daniela.
 Era una cúpula sobre la cabeza con la punta dibujada como un trazo grueso en gancho y el pompón
 colgando aparte; en silueta (`brightness(0)`) se leía como un garfio. Ahora es una sola forma
