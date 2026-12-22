@@ -303,6 +303,12 @@
   .zdes button{font-size:14px;font-weight:800;color:#111;background:var(--ent-txt);border:0;padding:8px 14px;border-radius:8px;cursor:pointer}
   .zdes button[disabled]{opacity:.5;cursor:wait}
   .zdes .msg{font-size:13px;color:var(--txt-3)}
+  /* v48 · intentos de hoy con ✕ para corregir un error (Daniela, tema 2, audio 11018, 22-dic-2026) */
+  .zdes .hoy{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--txt-3);padding-left:2px}
+  .zdes .hoy .int{display:inline-flex;align-items:center;gap:6px;background:var(--card-2);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;color:var(--txt-2)}
+  .zdes .hoy .int b{color:var(--txt)}
+  .zdes .hoy button{font-size:13px;line-height:1;color:var(--txt-2);background:transparent;border:1px solid var(--line);padding:4px 7px;border-radius:999px}
+  .zdes .hoy button:hover{color:#fff;background:#8B1E2B;border-color:#8B1E2B}
   .zclose{position:fixed;top:24px;right:28px;z-index:71;width:44px;height:44px;border-radius:50%;
           background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:19px;cursor:pointer;display:none}
   .zclose:hover{border-color:var(--lima);color:var(--lima)}
@@ -1985,7 +1991,9 @@ function zopen(u){
    (/desafios), en la app del cliente y en el tótem. GET /api/pantalla/desafios y
    POST /api/pantalla/desafio-resultado, deducidas de endpointGuardar como las demás. */
 let desCli = null;
+let ultDes = null;
 function pintarDesafios(d){
+  ultDes = d;
   const box = $('#zdes'); if (!box) return;
   if (!d || !Array.isArray(d.desafios) || !d.desafios.length){ box.remove(); return; }
   const cats = d.categorias || [];
@@ -1996,7 +2004,27 @@ function pintarDesafios(d){
         <span class="nom">${esc(x.nombre)}</span>
         <span class="mej">${x.mejor ? `Mejor: <b>${esc(x.mejor.texto)}</b> · ${x.mejor.puesto}º de ${x.mejor.de}` : 'Sin marca este mes'}</span>
         <input inputmode="decimal" placeholder="${esc(x.unidad)}" data-desval required>
-        ${selCat}<button type="submit">Anotar</button></form>`).join('');
+        ${selCat}<button type="submit">Anotar</button>
+        ${(x.hoy || []).length ? `<div class="hoy">Hoy: ${x.hoy.map(i => `<span class="int"><b>${esc(i.texto)}</b><button type="button" data-desdel="${i.id}" title="Borrar este intento" aria-label="Borrar ${esc(i.texto)}">✕</button></span>`).join('')}</div>` : ''}</form>`).join('');
+}
+/* v48 · Corregir un intento mal anotado (Daniela, tema 2, audio 11018, 22-dic-2026): «Deshacer»
+   en el aviso y ✕ en los intentos de hoy. El CMS solo deja borrar los de hoy de esta persona. */
+let deshacerDes = null;
+async function borrarIntento(cid, rid, texto){
+  try {
+    const r = await fetch(urlCMS('desafio-resultado-borrar'), { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({cliente_id: cid, resultado_id: rid}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok){ toast('No se borró: <b>' + esc(j.error || ('el CMS respondió ' + r.status)) + '</b>', true); return; }
+    toast('Intento borrado' + (texto ? ': <b>' + esc(texto) + '</b>' : ''), true);
+    if (desCli === cid) pintarDesafios(j);
+  } catch(e){ toast('Sin conexión con el CMS: <b>no se borró</b>, inténtalo de nuevo', true); }
+}
+/* ¿El número se sale de lo normal? Más del doble o menos de la mitad de su mejor marca del mes. */
+function valorRaro(val, mejor){
+  const v = parseFloat(String(val).replace(',', '.'));
+  if (!mejor || !isFinite(v) || !(mejor.valor > 0)) return false;
+  return v > mejor.valor * 2 || v < mejor.valor / 2;
 }
 async function cargarDesafios(cid){
   desCli = cid;
@@ -2013,13 +2041,16 @@ async function anotarDesafio(form){
   const sel = form.querySelector('[data-descat]');
   if (!val) return;
   if (sel && !sel.value){ toast('Elige la categoría: la ficha no tiene el sexo', true); return; }
-  const btn = form.querySelector('button'); btn.disabled = true;
+  const des = (ultDes && ultDes.desafios || []).find(x => x.id === +form.dataset.des);
+  if (des && valorRaro(val, des.mejor) && !confirm(`Vas a anotar ${val} ${des.unidad} en «${des.nombre}».\n\nSu mejor marca del mes es ${des.mejor.texto}: es muy distinto.\n\n¿Está bien el número?`)) return;
+  const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
   try {
     const r = await fetch(urlCMS('desafio-resultado'), { method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({cliente_id: desCli, desafio_id: +form.dataset.des, valor: val, categoria: sel ? sel.value : undefined}) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok){ toast('No se anotó: <b>' + esc(j.error || ('el CMS respondió ' + r.status)) + '</b>', true); btn.disabled = false; return; }
-    toast('🏆 Anotado en el desafío', true);
+    toast('🏆 Anotado en el desafío' + (des ? ': <b>' + esc(val + ' ' + des.unidad) + '</b>' : ''), !j.id);
+    if (j.id) deshacerDes = { cid: desCli, id: j.id, texto: val + (des ? ' ' + des.unidad : '') };
     pintarDesafios(j);
   } catch(e){ toast('Sin conexión con el CMS: <b>no se anotó</b>, inténtalo de nuevo', true); btn.disabled = false; }
 }
@@ -2028,6 +2059,7 @@ const zclose = () => { $('#zoom').classList.remove('on'); $('#zclose').style.dis
 /* ---------- avisos ---------- */
 function toast(html, sinUndo){
   if (ES_TV) return;
+  deshacerDes = null;   // v48: el «Deshacer» de un desafío vale solo para su propio aviso
   $('#toastTxt').innerHTML = html;
   $('#toastBtn').style.display = sinUndo ? 'none' : '';
   $('#toast').classList.add('on');
@@ -2095,6 +2127,13 @@ if (!ES_TV){
   $('#buscador').addEventListener('click', e => { if (e.target.id === 'buscador') cerrarBuscador(); });
   $('#zoom').addEventListener('click', e => { if (e.target.id === 'zoom') zclose(); });
   $('#zoom').addEventListener('submit', e => { const f = e.target.closest('[data-des]'); if (f){ e.preventDefault(); anotarDesafio(f); } });
+  $('#zoom').addEventListener('click', e => {   // v48: ✕ en un intento de hoy
+    const b = e.target.closest('[data-desdel]'); if (!b || !desCli) return;
+    e.preventDefault();
+    const t = b.closest('.int'), texto = t ? t.querySelector('b').textContent : '';
+    if (!confirm(`¿Borrar el intento ${texto}?`)) return;
+    b.disabled = true; borrarIntento(desCli, +b.dataset.desdel, texto);
+  });
   $('#zclose').onclick = zclose;
   $('#edTxt').addEventListener('input', previa);
   $('#edNombre').addEventListener('input', buscarFicha);
@@ -2108,6 +2147,10 @@ if (!ES_TV){
   $('#btnGuardarCMS').onclick = guardarEnCMS;
   $('#btnCancelar').onclick = cerrarEditor;
   $('#toastBtn').onclick = () => {
+    if (deshacerDes){                           // v48: deshace el último intento de desafío anotado
+      const x = deshacerDes; deshacerDes = null; $('#toast').classList.remove('on');
+      borrarIntento(x.cid, x.id, x.texto); return;
+    }
     if (!ultimoBorrado) return;
     if (ultimoBorrado.tablero){                 // se deshace un "Vaciar" completo
       fichas = ultimoBorrado.tablero;
