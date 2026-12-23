@@ -827,3 +827,10 @@ posible lesión de los últimos 7 días; lo leve no viene) e `hito` («3 meses e
 1/3/6/12 meses), CMS PR 338. El hito sale bajo el nombre también en el TV. **La molestia es dato de salud: solo en el
 computador del coach** — se lee de `CATALOGO` al dibujar (el TV no lo descarga) y no se guarda en la ficha, que es la
 que viaja al TV por el estado compartido. El objetivo ya salía (`plan.objetivo`).
+
+**23-12-2026 — v50: hito celebrado.** Daniela (tema 10, msg 11203: «la felicitación en pantalla debe ser mejor… es muy
+aburrida»; 11225: la semana del hito). La ficha con hito lleva borde dorado que late, confeti que cae (posiciones fijas
+por ficha, para que no salte en cada render) y una cinta dorada con brillo: medalla SVG con el número (1 MES, 3 MESES,
+1 AÑO), «¡3 meses en Patagonia!» y «¡Felicitaciones, Ivonne!». Sin emojis en la cinta (en el computador del box sin
+fuente de emojis salen como cuadritos). Bajo el nombre siguen yendo solo el termómetro de la semana y la cinta del hito.
+El CMS (PR 339) ahora manda el hito los 7 días desde que se cumple, no solo ese día.

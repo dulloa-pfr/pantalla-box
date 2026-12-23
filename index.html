@@ -392,7 +392,27 @@
      ficha) y, si igual no cabe, baja a dos líneas: nunca sale cortado. */
   .c-id{container-type:inline-size}
   /* v49 · hito del día (también en el TV) y molestia reciente (solo en el computador del coach) */
-  .c-hito{margin-top:4px;font-size:max(9px, calc(var(--fs, 12px) * .6));font-weight:800;color:#ffd166;letter-spacing:.02em}
+  /* v50 · hito celebrado (Daniela, tema 10 msg 11203: «la felicitación en pantalla debe ser mejor… es muy aburrida»):
+     ficha con borde dorado que late, cinta dorada con brillo, medalla con el número y confeti cayendo. Solo el día del hito. */
+  .card.hito{position:relative;overflow:hidden;border-color:#ffd166 !important;
+    box-shadow:0 0 0 2px rgba(255,209,102,.35),0 0 26px rgba(255,183,3,.55);animation:hitoLate 2.6s ease-in-out infinite}
+  @keyframes hitoLate{0%,100%{box-shadow:0 0 0 2px rgba(255,209,102,.35),0 0 18px rgba(255,183,3,.35)}
+    50%{box-shadow:0 0 0 3px rgba(255,209,102,.7),0 0 38px rgba(255,183,3,.8)}}
+  .c-hito{position:relative;overflow:hidden;display:flex;align-items:center;gap:.55em;margin-top:6px;padding:.38em .7em .38em .45em;
+    border-radius:10px;background:linear-gradient(100deg,#fb8500,#ffb703 30%,#ffe08a 50%,#ffb703 70%,#fb8500);
+    color:#1a1a19;font-size:max(11px, calc(var(--fs, 12px) * .82));line-height:1.05;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+  .c-hito::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);
+    transform:translateX(-120%);animation:hitoBrillo 3.2s ease-in-out infinite}
+  @keyframes hitoBrillo{0%,35%{transform:translateX(-120%)}75%,100%{transform:translateX(120%)}}
+  .c-hito .h-med{flex:0 0 auto;width:2.5em;height:2.5em}
+  .c-hito .h-med svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+  .c-hito .h-txt{display:flex;flex-direction:column;gap:.15em;min-width:0}
+  .c-hito .h-txt b{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
+  .c-hito .h-txt small{font-size:.78em;font-weight:800;opacity:.85}
+  .confeti{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+  .confeti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;opacity:.95;animation:caer linear infinite}
+  .confeti i:nth-child(3n){width:8px;height:8px;border-radius:50%}
+  @keyframes caer{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(260px) rotate(540deg);opacity:0}}
   .c-mol{display:inline-block;margin-top:4px;padding:.2em .55em;border-radius:4px;font-size:max(9px, calc(var(--fs, 12px) * .58));font-weight:800;background:#5a3a00;color:#ffcf7a}
   .c-mol.alerta{background:#6b0f0f;color:#ffb4b4}
   .c-sem{display:inline-flex;align-items:center;gap:.45em;max-width:100%;margin-top:4px;padding:.25em .6em;border-radius:4px;
@@ -1547,9 +1567,9 @@ function headHTML(f, conBotones){
   // v46 (Daniela, audio 9980): en el TV, con el termómetro puesto, «Día 2» / «Sesión de hoy» repite
   // el número: no se muestra. Si la sesión tiene nombre propio («Empuje + estabilidad») se queda.
   // En el computador de control sigue saliendo: el coach lo usa para saber qué día eligió.
-  // v49: el hito («3 meses en Patagonia») sale también en el TV, sutil y solo ese día. La molestia es un dato de
+  // v49/v50: el hito («3 meses en Patagonia») sale también en el TV, celebrado y la semana del hito (lo decide el CMS). La molestia es un dato de
   // salud: SOLO en el computador del coach, y se lee del catálogo (no se guarda en la ficha, que viaja al TV).
-  const hito = c.hito ? `<div class="c-hito">🎉 ${esc(c.hito)}</div>` : '';
+  const hito = c.hito ? hitoHTML(c) : '';
   const mol = ES_TV ? null : ((CATALOGO.find(x => x.id === c.id) || {}).molestia || null);
   const molH = mol ? `<div class="c-mol ${mol.nivel}">${mol.nivel === 'alerta' ? '⚠️ Posible lesión' : '⚠️ Dolor'}${mol.zona ? ': ' + esc(mol.zona) : ''}</div>` : '';
   const meta = metaLinea(f);
@@ -1565,9 +1585,31 @@ function headHTML(f, conBotones){
        <button class="c-x"  data-x="${f.uid}"  title="Sacar de la pantalla">✕</button></div>`:''}
   </div>`;
 }
+/* v50 · hito celebrado. «3 meses en Patagonia» → medalla con el 3, «¡3 MESES EN PATAGONIA!» y «¡Felicitaciones, Ivonne!». */
+function hitoHTML(c){
+  const m = /^(\d+)\s*(mes|meses|año|años)/i.exec(c.hito || '');
+  const num = m ? m[1] : '★', uni = m ? (/^a/i.test(m[2]) ? 'AÑO' : (m[1] === '1' ? 'MES' : 'MESES')) : '';
+  const nombre = String(c.nombre || '').trim().split(/\s+/)[0] || '';
+  const med = `<svg viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M18 2h12l6 18H24z" fill="#7b2cbf"/><path d="M46 2H34l-6 18h12z" fill="#9d4edd"/>
+    <circle cx="32" cy="38" r="22" fill="#fff3c4" stroke="#b7791f" stroke-width="3"/>
+    <circle cx="32" cy="38" r="16.5" fill="none" stroke="#e0a526" stroke-width="2" stroke-dasharray="3 3"/>
+    <text x="32" y="${uni ? 41 : 45}" text-anchor="middle" font-family="inherit" font-weight="900" font-size="${num.length > 1 ? 17 : 21}" fill="#7a4a00">${esc(num)}</text>
+    ${uni ? `<text x="32" y="51" text-anchor="middle" font-family="inherit" font-weight="900" font-size="7.5" fill="#7a4a00">${uni}</text>` : ''}</svg>`;
+  return `<div class="c-hito"><span class="h-med">${med}</span><span class="h-txt"><b>¡${esc(c.hito)}!</b>${nombre ? `<small>¡Felicitaciones, ${esc(nombre)}!</small>` : ''}</span></div>`;
+}
+const COLORES_CONFETI = ['#ffd166', '#ffb703', '#ffffff', '#c77dff', '#9d4edd', '#06d6a0', '#ef476f'];
+function confetiHTML(uid){
+  // Posiciones fijas por ficha (no cambian en cada render, para que no «salte»).
+  let h = 0; for (const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const r = () => ((h = (h * 1103515245 + 12345) >>> 0) % 1000) / 1000;
+  return `<div class="confeti" aria-hidden="true">${Array.from({length: 16}, () =>
+    `<i style="left:${(r() * 100).toFixed(1)}%;background:${COLORES_CONFETI[Math.floor(r() * COLORES_CONFETI.length)]};animation-duration:${(2.6 + r() * 2.4).toFixed(2)}s;animation-delay:${(-r() * 4).toFixed(2)}s"></i>`).join('')}</div>`;
+}
 function cardHTML(f){
-  return `<article class="card${f.cli.tipo==='kinesiologia'?' kin':''}" data-u="${f.uid}">
-    ${headHTML(f, !ES_TV)}<div class="c-body">${blocksHTML(f.ses)}</div></article>`;
+  const hito = !!f.cli.hito;
+  return `<article class="card${f.cli.tipo==='kinesiologia'?' kin':''}${hito ? ' hito' : ''}" data-u="${f.uid}">
+    ${hito ? confetiHTML(f.uid) : ''}${headHTML(f, !ES_TV)}<div class="c-body">${blocksHTML(f.ses)}</div></article>`;
 }
 
 /* ---------- empaquetado ---------- */
