@@ -834,3 +834,12 @@ por ficha, para que no salte en cada render) y una cinta dorada con brillo: meda
 1 AÑO), «¡3 meses en Patagonia!» y «¡Felicitaciones, Ivonne!». Sin emojis en la cinta (en el computador del box sin
 fuente de emojis salen como cuadritos). Bajo el nombre siguen yendo solo el termómetro de la semana y la cinta del hito.
 El CMS (PR 339) ahora manda el hito los 7 días desde que se cumple, no solo ese día.
+
+**24-12-2026 — v51: escena de Año Nuevo.** Daniela (tema 2, msgs 11678-11704: «que se note realmente que se trata de
+celebrar el nuevo año», «aún quedan días para el 2027», elige el brindis dorado + fuegos, lago y volcán, y pide mejor
+confeti y gorro). Dentro de la temporada navidad, `esAnoNuevo()` (26-dic → 6-ene, Chile; override `CONFIG.anonuevo`)
+pone la clase `anonuevo`: cabecera `.n-anv` (volcán Osorno, lago con reflejos, fuegos, copas, confeti metálico y
+serpentinas) en lugar de la escena navideña, y gorrito de fiesta dorado `.gorro-anv` sobre el logo. Texto que cambia
+solo (`pintarAnoNuevo`): «FALTAN N DÍAS PARA EL 2027» → el 31 «¡ESTA NOCHE LLEGA EL 2027» → en enero «¡FELIZ AÑO
+NUEVO! 2027». Versión angosta (<1700px) y con `compacta` (≥10 personas) usa el grupo `.anv-angosto`. Del 7-ene vuelve
+la pantalla normal.
