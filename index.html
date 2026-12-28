@@ -616,9 +616,9 @@
         </div>
         <div id="edBusca"></div>
         <div id="edNueva">
-          <div class="t">Persona nueva · viene por una vez: el nombre y apellido van arriba. Queda su ficha y la clase con cobro pendiente.</div>
-          <input id="edRut" placeholder="RUT (12.345.678-9)" autocomplete="off">
-          <input id="edFono" placeholder="Celular (9 1234 5678)" autocomplete="off" inputmode="tel">
+          <div class="t">Persona nueva · viene por una vez: basta con el nombre y apellido arriba. RUT y celular, solo si los tiene a mano. Queda su ficha y la clase con cobro pendiente.</div>
+          <input id="edRut" placeholder="RUT (opcional)" autocomplete="off">
+          <input id="edFono" placeholder="Celular (opcional)" autocomplete="off" inputmode="tel">
           <button class="btn" id="edCrear">Crear ficha</button>
         </div>
         <textarea id="edTxt" spellcheck="false" placeholder="# Calentamiento
@@ -1946,6 +1946,7 @@ function elegirFicha(btn){
 }
 // Llegó directo, sin pasar por WhatsApp (Daniela, 5-dic-2026, audio 6759):
 // nombre, RUT y celular, y queda la ficha mínima para el cruce posterior.
+// v52 (Daniela, 28-dic-2026, msgs 11949-11952, caso Luis Lillo): solo nombre y apellido; RUT y celular opcionales.
 async function crearFicha(){
   const url = urlCMS('ficha-nueva'); if (!url) return;
   const b = $('#edCrear'); b.disabled = true;
