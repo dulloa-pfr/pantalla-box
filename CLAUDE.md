@@ -843,3 +843,12 @@ serpentinas) en lugar de la escena navideña, y gorrito de fiesta dorado `.gorro
 solo (`pintarAnoNuevo`): «FALTAN N DÍAS PARA EL 2027» → el 31 «¡ESTA NOCHE LLEGA EL 2027» → en enero «¡FELIZ AÑO
 NUEVO! 2027». Versión angosta (<1700px) y con `compacta` (≥10 personas) usa el grupo `.anv-angosto`. Del 7-ene vuelve
 la pantalla normal.
+
+**28-12-2026 — v53 (rama `propuesta/mejoras-28dic`, sin publicar): fichas del TV más simples, cabecera de Año Nuevo nueva y aviso de hitos.**
+Pedido de Daniela (28-dic). En el TV la franja de la ficha lleva solo el nombre y el termómetro de la semana: «Día 1», «Día 1 de 2», el nombre
+de la sesión y «Plan kinésico» ya no salen ahí (la planificación está debajo); el computador del coach los sigue mostrando. La cabecera ancha de
+Año Nuevo es una sola frase centrada («FALTAN 4 DÍAS PARA EL 2027», 2027 grande en dorado) con «GRACIAS POR ENTRENAR CON NOSOTROS ESTE 2026»
+debajo, fuegos en dorado/magenta/lima y sin confeti ni serpentinas sobre la hora y los contadores; la versión angosta no cambia y
+`pintarAnoNuevo` sigue cambiando el texto. En el computador de control, «HOY CELEBRAN Diego (6 meses) · …» abajo a la izquierda con quienes
+están en el tablero con hito; nunca en el TV. El termómetro ya contaba la sesión de hoy desde el CMS (planYSemana, 18-dic): no se tocó.
+
