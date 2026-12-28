@@ -409,6 +409,10 @@
   .c-hito .h-txt{display:flex;flex-direction:column;gap:.15em;min-width:0}
   .c-hito .h-txt b{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
   .c-hito .h-txt small{font-size:.78em;font-weight:800;opacity:.85}
+  /* v53 · recordatorio de registrar marcas, al final de la ficha (Daniela, tema 2, audio 12169) */
+  .c-marcas{margin-top:.35em;color:#cfea4a;font-size:.85em;font-weight:800;line-height:1.2;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .c-marcas b{color:#fff;font-weight:900}
   .confeti{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
   .confeti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;opacity:.95;animation:caer linear infinite}
   .confeti i:nth-child(3n){width:8px;height:8px;border-radius:50%}
@@ -910,6 +914,8 @@ function desdeCatalogo(json){
     // v49 (Daniela, tema 10, audio 10686 y msg 10614): molestia reciente con triaje e hito del día. Los decide el CMS.
     molestia: (c.molestia && (c.molestia.nivel === 'atencion' || c.molestia.nivel === 'alerta')) ? {nivel: c.molestia.nivel, zona: c.molestia.zona || ''} : null,
     hito: typeof c.hito === 'string' ? c.hito : '',
+    // v53 (Daniela, tema 2, audio 12169): ejercicios que su coach marcó para registrar (marcas_ejercicios del CMS).
+    marcas: Array.isArray(c.marcas) ? c.marcas.map(String).filter(Boolean) : [],
     sesiones: ponerRotulos((c.sesiones || []).map((s, j) => ({
       id: String(s.id ?? (i+'-'+j)), etiqueta: s.etiqueta || ('Sesión ' + (j+1)),
       titulo: s.titulo || '', hecha: !!s.hecha, bloques: limpiaBloques(s.bloques),
@@ -1171,7 +1177,7 @@ function nuevaFicha(cli, ses, origen, tv){
   fichas.push({uid: uid(), origen: origen || 'cms', editado: false, tv: tv || tvMasLibre(), ...dia,
     cli: {id: cli.id, nombre: cli.nombre, tipo: cli.tipo, profesional: cli.profesional || '',
           plan: cli.plan || '', objetivo: cli.objetivo || '', hora: cli.hora || '',
-          semana: cli.semana || null, hito: cli.hito || '', conPlan: cli.conPlan === true || (origen || 'cms') === 'cms'},
+          semana: cli.semana || null, hito: cli.hito || '', marcas: cli.marcas || [], conPlan: cli.conPlan === true || (origen || 'cms') === 'cms'},
     ses: clonar({id: ses.id, etiqueta: ses.etiqueta || '', titulo: ses.titulo || '',
                  rotulo: ses.rotulo || ses.titulo || ses.etiqueta || '', bloques: ses.bloques})});
 }
@@ -1257,7 +1263,14 @@ function agregar(cid, sid){
   const nueva = fichas.find(f => f.cli.id === cid);
   if (nueva && !nueva.desde) nueva.desde = Date.now();
   render(); listar();
-  marcarProyectada(c);
+  // v53: recordarle al coach que registre las marcas de hoy (Daniela, tema 2, audio 12169).
+  // Va después de la respuesta del CMS y sin pisar otro aviso (sin reserva, debe plan…): si hay uno a la vista, espera a que se vaya.
+  const hoyM = nueva ? marcasDeHoy(nueva.cli.marcas, nueva.ses) : [];
+  const recordar = () => toast(`Recuerda: hoy <b>${esc(nueva.cli.nombre.split(' ')[0])}</b> hace <b>${esc(hoyM.join(', ').toLowerCase())}</b>. Que registre su marca en la app.`, true);
+  Promise.resolve(marcarProyectada(c)).catch(() => {}).finally(() => {
+    if (!hoyM.length) return;
+    if ($('#toast').classList.contains('on')) setTimeout(recordar, 6500); else recordar();
+  });
 }
 
 /* Proyectar el día de alguien le avisa al CMS que esa persona vino, para que
@@ -1631,10 +1644,32 @@ function confetiHTML(uid){
   return `<div class="confeti" aria-hidden="true">${Array.from({length: 16}, () =>
     `<i style="left:${(r() * 100).toFixed(1)}%;background:${COLORES_CONFETI[Math.floor(r() * COLORES_CONFETI.length)]};animation-duration:${(2.6 + r() * 2.4).toFixed(2)}s;animation-delay:${(-r() * 4).toFixed(2)}s"></i>`).join('')}</div>`;
 }
+/* v53 · «Anota tu marca» (Daniela, tema 2, audio 12169, 28-dic-2026): si la sesión proyectada
+   trae un ejercicio que su coach marcó para registrar, la ficha lo recuerda al final y el coach ve el aviso al
+   proyectarla. Se compara sin tildes ni mayúsculas, en las dos direcciones («Peso muerto» ↔ «peso muerto con barra»). */
+const normMarca = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+function marcasDeHoy(marcas, ses){
+  if (!marcas || !marcas.length || !ses) return [];
+  const nombres = [];
+  for (const b of (ses.bloques || [])){
+    if (!b.ejercicios.length && b.titulo) nombres.push(normMarca(b.titulo));
+    for (const e of b.ejercicios) nombres.push(normMarca(e.nombre));
+  }
+  return marcas.filter(m => { const n = normMarca(m);
+    return n.length >= 3 && nombres.some(x => x && (x.includes(n) || (x.length >= 5 && n.includes(x)))); });
+}
+function marcasHTML(f){
+  const hoy = marcasDeHoy(f.cli.marcas, f.ses);
+  if (!hoy.length) return '';
+  // Una sola línea corta (Daniela 12178: «que no sea algo muy largo», hay tarjetas que ya ocupan mucho).
+  return `<div class="c-marcas">Anota tu marca: <b>${esc(hoy.join(', ').toLowerCase())}</b></div>`;
+}
 function cardHTML(f){
   const hito = !!f.cli.hito;
+  // El aviso va DENTRO de .blocks: así lo mide altoNatural y el empaquetado no lo corta.
+  const blocks = blocksHTML(f.ses).replace(/<\/div>$/, marcasHTML(f) + '</div>');
   return `<article class="card${f.cli.tipo==='kinesiologia'?' kin':''}${hito ? ' hito' : ''}" data-u="${f.uid}">
-    ${hito ? confetiHTML(f.uid) : ''}${headHTML(f, !ES_TV)}<div class="c-body">${blocksHTML(f.ses)}</div></article>`;
+    ${hito ? confetiHTML(f.uid) : ''}${headHTML(f, !ES_TV)}<div class="c-body">${blocks}</div></article>`;
 }
 
 /* ---------- empaquetado ---------- */
