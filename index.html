@@ -410,9 +410,9 @@
   .c-hito .h-txt b{font-weight:900;letter-spacing:.01em;text-transform:uppercase}
   .c-hito .h-txt small{font-size:.78em;font-weight:800;opacity:.85}
   /* v53 · recordatorio de registrar marcas, al final de la ficha (Daniela, tema 2, audio 12169) */
-  .c-marcas{margin-top:.35em;color:#cfea4a;font-size:.85em;font-weight:800;line-height:1.2;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .c-marcas{margin-top:.35em;color:#cfea4a;font-size:.85em;font-weight:800;line-height:1.2}
   .c-marcas b{color:#fff;font-weight:900}
+  .c-marcas small{display:block;font-size:.85em;font-weight:700;color:#e6f3a8;opacity:.9}
   .confeti{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
   .confeti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;opacity:.95;animation:caer linear infinite}
   .confeti i:nth-child(3n){width:8px;height:8px;border-radius:50%}
@@ -1266,7 +1266,7 @@ function agregar(cid, sid){
   // v53: recordarle al coach que registre las marcas de hoy (Daniela, tema 2, audio 12169).
   // Va después de la respuesta del CMS y sin pisar otro aviso (sin reserva, debe plan…): si hay uno a la vista, espera a que se vaya.
   const hoyM = nueva ? marcasDeHoy(nueva.cli.marcas, nueva.ses) : [];
-  const recordar = () => toast(`Recuerda: hoy <b>${esc(nueva.cli.nombre.split(' ')[0])}</b> hace <b>${esc(hoyM.join(', ').toLowerCase())}</b>. Que registre su marca en la app.`, true);
+  const recordar = () => toast(`Recuerda: hoy <b>${esc(nueva.cli.nombre.split(' ')[0])}</b> hace <b>${esc(hoyM.join(', ').toLowerCase())}</b>. Que anote sus kilos en la app (Progreso › Mis marcas).`, true);
   Promise.resolve(marcarProyectada(c)).catch(() => {}).finally(() => {
     if (!hoyM.length) return;
     if ($('#toast').classList.contains('on')) setTimeout(recordar, 6500); else recordar();
@@ -1661,8 +1661,9 @@ function marcasDeHoy(marcas, ses){
 function marcasHTML(f){
   const hoy = marcasDeHoy(f.cli.marcas, f.ses);
   if (!hoy.length) return '';
-  // Una sola línea corta (Daniela 12178: «que no sea algo muy largo», hay tarjetas que ya ocupan mucho).
-  return `<div class="c-marcas">Anota tu marca: <b>${esc(hoy.join(', ').toLowerCase())}</b></div>`;
+  // Corto pero explícito: qué hacer y dónde (Daniela 12178 «que no sea muy largo»; 12204 «tiene que ser más explícito»).
+  return `<div class="c-marcas">Al terminar, anota en la app tus kilos de <b>${esc(hoy.join(', ').toLowerCase())}</b>`
+    + `<small>App › Progreso › Mis marcas</small></div>`;
 }
 function cardHTML(f){
   const hito = !!f.cli.hito;
