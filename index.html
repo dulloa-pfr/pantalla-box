@@ -1831,7 +1831,8 @@ function svg(n, o){
     let ny = 0;
     body = body.replace(/(<text x="60" y=")(\d+)(" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="(?:30|36)")/,
       (m, a, y, b) => { ny = chica ? 72 : Number(y) - 9; return a + ny + b.replace(/font-size="(30|36)"/, (q, f) => `font-size="${Math.round(Number(f) * (chica ? .75 : .85))}"`); });
-    if (ny && chica) body += `<text x="60" y="90" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="15" textLength="${uni.length > 3 ? 35 : 27}" lengthAdjust="spacingAndGlyphs" fill="url(#${id}v)">${uni}</text>`;
+    // v59: las medallas del primer año (t=0) no tienen el degradado «v»: van en blanco, como su número.
+    if (ny && chica) body += `<text x="60" y="90" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="15" textLength="${uni.length > 3 ? 35 : 27}" lengthAdjust="spacingAndGlyphs" fill="${n.t === 0 ? '#fff' : `url(#${id}v)`}">${uni}</text>`;
     else if (ny) body += `<text x="60" y="${ny + 14}" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="14" letter-spacing=".4" fill="${n.t === 0 ? '#fff' : `url(#${id}v)`}">${uni}</text>`;
   }
   let cinta = '';
@@ -1880,9 +1881,11 @@ function celebracionHTML(c){
 }
 function insigniaHTML(a){
   if (!a || !(a.meses >= 0)) return '';
-  // v58: en los escudos (1 año o más) va «AÑOS» bajo el número; las medallas del primer año siguen solo con el número.
+  // v58: en los escudos (1 año o más) va «AÑOS» bajo el número.
+  // v59 (Daniela, tema 2 msg 12536, 29-dic-2026: «no sale en las insignias abajo del número si es 1 mes o 1 año»): también
+  // «MES/MESES» en las medallas del primer año, para que un «1» no se confunda.
   const nv = PINS.nivel(a.meses);
-  return `<div class="c-ins" aria-hidden="true">${PINS.svg(nv, nv.t >= 1 ? {unidad: 'chica'} : {})}</div>`;
+  return `<div class="c-ins" aria-hidden="true">${PINS.svg(nv, {unidad: 'chica'})}</div>`;
 }
 /* v50 · hito celebrado. «3 meses en Patagonia» → medalla con el 3, «¡3 MESES EN PATAGONIA!» y «¡Felicitaciones, Ivonne!». */
 function hitoHTML(c){

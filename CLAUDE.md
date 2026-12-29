@@ -877,3 +877,8 @@ más grandes; el resto lleva su insignia normal y sigue en «HOY CELEBRAN». La 
 número (`PINS.svg(..., {unidad:true})`); la chica del TV no, porque no se leería. En el CMS cada hito se celebra en sus
 2 primeras visitas desde que lo cumplió (`VISITAS_HITO`; primero fue 1, Daniela pidió más de un día).
 
+
+**29-12-2026 — v59: «MES/MESES» también en las medallas del primer año.** Daniela (tema 2, msg 12536): «no sale en las
+insignias abajo del número si es 1 mes o 1 año». La v58 había puesto «AÑO/AÑOS» solo en los escudos; un «1» en una medalla
+no se distinguía de un «1» en un escudo. `insigniaHTML` usa `{unidad:'chica'}` en todos los niveles; en las medallas
+(t=0) la palabra va en blanco porque no tienen el degradado `v`. Revisado en render de 1, 3, 6, 9 meses y 1, 2, 3, 5, 8 años.
