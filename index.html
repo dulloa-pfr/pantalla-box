@@ -408,6 +408,28 @@
   .c-ins svg.ley{height:max(60px, calc(var(--fs,12px)*4.6));margin:-6px -4px -6px 0;filter:drop-shadow(0 0 10px rgba(240,198,74,.55))}
   .card.leyenda{border-color:#E2B33C !important;box-shadow:0 0 0 1px rgba(240,198,74,.5),0 0 26px rgba(240,198,74,.28)}
   .card.leyenda .c-head{background:linear-gradient(100deg,var(--acc) 55%,#5b3a0a 100%)}
+  /* v56 · celebración de la semana del hito: insignia grande en un panel dorado con rayos y destellos */
+  .c-cel{position:relative;overflow:hidden;display:flex;align-items:center;gap:.7em;margin-top:7px;padding:.45em 1em .45em .5em;border-radius:10px;
+    width:fit-content;max-width:100%;font-size:max(8px, min(calc(var(--fs,12px)*.95), 5.6cqw));line-height:1.1;color:#3a2600;
+    background:radial-gradient(circle at 2.6em 50%,rgba(255,255,255,.9),rgba(255,236,170,.0) 3.2em),linear-gradient(100deg,#FFF1BF,#F5C84C 50%,#FFDC7A);
+    box-shadow:0 0 0 1.5px rgba(255,236,170,.9),0 4px 14px rgba(0,0,0,.45),0 0 22px rgba(255,200,80,.45)}
+  .c-cel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);
+    transform:translateX(-120%);animation:hitoBrillo 3.6s ease-in-out infinite;pointer-events:none}
+  .c-cel .cel-pin{position:relative;flex:0 0 auto;display:flex}
+  .c-cel .cel-pin::before{content:"";position:absolute;left:50%;top:50%;width:5.4em;height:5.4em;transform:translate(-50%,-50%);border-radius:50%;
+    background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.55) 0 7deg,transparent 7deg 20deg);
+    -webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:celGira 18s linear infinite}
+  @keyframes celGira{to{transform:translate(-50%,-50%) rotate(360deg)}}
+  .c-cel .cel-pin svg{position:relative;height:4.2em;width:auto;display:block;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+  .c-cel .cel-pin svg.ley{height:5em}
+  .c-cel .cel-txt{position:relative;display:flex;flex-direction:column;gap:.12em;min-width:0}
+  .c-cel .cel-txt b{font-size:1.75em;font-weight:900;letter-spacing:.01em;white-space:nowrap}
+  .c-cel .cel-txt span{font-size:.95em;font-weight:800}
+  .c-cel .cel-txt small{font-size:.9em;font-weight:900;color:#7a2fa8}
+  .c-cel .cel-st{position:absolute;width:var(--t);height:var(--t);background:#fff;pointer-events:none;
+    clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:celTitila 2.4s ease-in-out infinite}
+  @keyframes celTitila{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+  .card.subio{border-color:#ffd166 !important}
   /* semana del hito: solo un brillo suave, sin confeti ni latido */
   .card.subio{box-shadow:0 0 0 2px rgba(255,255,255,.55),0 0 22px rgba(255,255,255,.25)}
   .card.hito{position:relative;overflow:hidden;border-color:#ffd166 !important;
@@ -1654,7 +1676,8 @@ function headHTML(f, conBotones){
   // v49/v50: el hito («3 meses en Patagonia») sale también en el TV, celebrado y la semana del hito (lo decide el CMS). La molestia es un dato de
   // salud: SOLO en el computador del coach, y se lee del catálogo (no se guarda en la ficha, que viaja al TV).
   // v55: el hito ya no lleva cinta ni confeti: lo dice la insignia, con un brillo suave en la ficha esa semana.
-  const insignia = c.antig ? insigniaHTML(c.antig) : '';
+  const insignia = (c.antig && !c.hito) ? insigniaHTML(c.antig) : '';
+  const celeb = c.hito ? celebracionHTML(c) : '';
   const mol = ES_TV ? null : ((CATALOGO.find(x => x.id === c.id) || {}).molestia || null);
   const molH = mol ? `<div class="c-mol ${mol.nivel}">${mol.nivel === 'alerta' ? '⚠️ Posible lesión' : '⚠️ Dolor'}${mol.zona ? ': ' + esc(mol.zona) : ''}</div>` : '';
   const meta = metaLinea(f);
@@ -1664,7 +1687,7 @@ function headHTML(f, conBotones){
   return `<div class="c-head">
     <div class="c-id">
       <div class="c-name">${esc(c.nombre)}</div>
-      ${(metaVisible || diaVisible) ? `<div class="c-fila">${metaVisible ? `<div class="c-meta">${esc(meta)}</div>` : ''}${diaVisible}</div>` : ''}${sem}${molH}
+      ${(metaVisible || diaVisible) ? `<div class="c-fila">${metaVisible ? `<div class="c-meta">${esc(meta)}</div>` : ''}${diaVisible}</div>` : ''}${sem}${celeb}${molH}
     </div>
     ${insignia}
     ${conBotones?`<div class="c-acc">
@@ -1816,6 +1839,24 @@ function nivel(meses){
 }
 window.PINS = {svg, nivel};
 })();
+/* v56 · la semana del hito, la insignia en grande (Daniela, 28-dic-2026: «no se entiende la insignia a simple vista…
+   antes salía una felicitación»; elige «insignia grande ese día», sin «ahora eres…»). Panel dorado bajo el nombre con la
+   insignia grande, rayos y destellos, el tiempo en grande y la felicitación con su nombre. Ese día la insignia chica no va. */
+function celebracionHTML(c){
+  const m = /^(\d+)\s*(meses|mes|años|año)/i.exec(c.hito || '');
+  if (!m) return '';
+  const n = Number(m[1]), anios = /^a/i.test(m[2]);
+  const meses = anios ? n * 12 : n;
+  const grande = `¡${n} ${anios ? (n === 1 ? 'AÑO' : 'AÑOS') : (n === 1 ? 'MES' : 'MESES')}!`;
+  const bajada = anios ? 'entrenando con nosotros' : (n === 1 ? 'tu primer mes con nosotros' : 'de constancia y esfuerzo');
+  const nombre = String(c.nombre || '').trim().split(/\s+/)[0] || '';
+  const nombreBonito = nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase() : '';
+  const pin = PINS.svg(PINS.nivel(c.antig && c.antig.meses >= meses ? c.antig.meses : meses));
+  const destello = (x, y, t, d) => `<i class="cel-st" style="left:${x}%;top:${y}%;--t:${t}em;animation-delay:${d}s"></i>`;
+  return `<div class="c-cel"><span class="cel-pin">${pin}</span><span class="cel-txt"><b>${grande}</b><span>${bajada}</span>`
+    + `${nombreBonito ? `<small>¡Felicitaciones, ${esc(nombreBonito)}!</small>` : ''}</span>`
+    + destello(4, 12, .9, 0) + destello(20, 78, .6, .8) + destello(88, 18, .8, .4) + destello(94, 70, .6, 1.3) + destello(62, 8, .5, 1.9) + `</div>`;
+}
 function insigniaHTML(a){
   if (!a || !(a.meses >= 0)) return '';
   return `<div class="c-ins" aria-hidden="true">${PINS.svg(PINS.nivel(a.meses))}</div>`;

@@ -862,3 +862,11 @@ ficha con borde dorado. En el TV va solo el pin con el número; los nombres de n
 cinta ni confeti: solo un brillo suave (`.subio`) esa semana, y el «HOY CELEBRAN» del coach. Las fichas que ya estaban en
 el tablero toman la antigüedad del catálogo en `refrescarFichasCMS`. Sin `antiguedad` la ficha se ve sin insignia.
 
+**28-12-2026 — v56: la semana del hito, la insignia en grande.** Daniela: con la v55 «no se entiende la insignia a simple
+vista; antes salía una felicitación». Eligió «insignia grande ese día» y descartó «Ahora eres…». `celebracionHTML`: panel
+dorado bajo el nombre con la insignia grande, rayos que giran lento detrás, destellos que titilan y un brillo que cruza;
+«¡1 AÑO!» en grande, debajo «entrenando con nosotros» (aniversarios), «de constancia y esfuerzo» (3/6/9 meses) o «tu
+primer mes con nosotros», y «¡Felicitaciones, Alejandro!». Ese día la insignia chica no va; la ficha lleva borde dorado,
+sin confeti. El CMS (pantallaSeguimiento.ts) ahora marca hitos a los 1, 3, 6, 9 meses y en cada aniversario, y no
+celebra un aniversario que `antiguedadMinAnios` desmiente.
+
