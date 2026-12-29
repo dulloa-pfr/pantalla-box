@@ -401,6 +401,15 @@
   /* v49 · hito del día (también en el TV) y molestia reciente (solo en el computador del coach) */
   /* v50 · hito celebrado (Daniela, tema 10 msg 11203: «la felicitación en pantalla debe ser mejor… es muy aburrida»):
      ficha con borde dorado que late, cinta dorada con brillo, medalla con el número y confeti cayendo. Solo el día del hito. */
+  /* v55 · insignia de antigüedad junto al nombre (Daniela, 28-dic-2026). Leyenda PF&R (8 años o más) más grande y con borde dorado. */
+  .card .c-head{align-items:center}
+  .c-ins{flex:0 0 auto;display:flex;align-items:center;margin-left:auto}
+  .c-ins svg{display:block;height:max(46px, calc(var(--fs,12px)*3.5));width:auto;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+  .c-ins svg.ley{height:max(60px, calc(var(--fs,12px)*4.6));margin:-6px -4px -6px 0;filter:drop-shadow(0 0 10px rgba(240,198,74,.55))}
+  .card.leyenda{border-color:#E2B33C !important;box-shadow:0 0 0 1px rgba(240,198,74,.5),0 0 26px rgba(240,198,74,.28)}
+  .card.leyenda .c-head{background:linear-gradient(100deg,var(--acc) 55%,#5b3a0a 100%)}
+  /* semana del hito: solo un brillo suave, sin confeti ni latido */
+  .card.subio{box-shadow:0 0 0 2px rgba(255,255,255,.55),0 0 22px rgba(255,255,255,.25)}
   .card.hito{position:relative;overflow:hidden;border-color:#ffd166 !important;
     box-shadow:0 0 0 2px rgba(255,209,102,.35),0 0 26px rgba(255,183,3,.55);animation:hitoLate 2.6s ease-in-out infinite}
   @keyframes hitoLate{0%,100%{box-shadow:0 0 0 2px rgba(255,209,102,.35),0 0 18px rgba(255,183,3,.35)}
@@ -943,6 +952,8 @@ function desdeCatalogo(json){
     // v49 (Daniela, tema 10, audio 10686 y msg 10614): molestia reciente con triaje e hito del día. Los decide el CMS.
     molestia: (c.molestia && (c.molestia.nivel === 'atencion' || c.molestia.nivel === 'alerta')) ? {nivel: c.molestia.nivel, zona: c.molestia.zona || ''} : null,
     hito: typeof c.hito === 'string' ? c.hito : '',
+    // v55 (Daniela, 28-dic-2026): meses con nosotros y sexo, para la insignia de antigüedad. Lo calcula el CMS.
+    antig: (c.antiguedad && Number.isFinite(Number(c.antiguedad.meses))) ? {meses: Number(c.antiguedad.meses), sexo: c.antiguedad.sexo === 'F' || c.antiguedad.sexo === 'M' ? c.antiguedad.sexo : null} : null,
     // v53 (Daniela, tema 2, audio 12169): ejercicios que su coach marcó para registrar (marcas_ejercicios del CMS).
     marcas: Array.isArray(c.marcas) ? c.marcas.map(String).filter(Boolean) : [],
     sesiones: ponerRotulos((c.sesiones || []).map((s, j) => ({
@@ -1206,7 +1217,7 @@ function nuevaFicha(cli, ses, origen, tv){
   fichas.push({uid: uid(), origen: origen || 'cms', editado: false, tv: tv || tvMasLibre(), ...dia,
     cli: {id: cli.id, nombre: cli.nombre, tipo: cli.tipo, profesional: cli.profesional || '',
           plan: cli.plan || '', objetivo: cli.objetivo || '', hora: cli.hora || '',
-          semana: cli.semana || null, hito: cli.hito || '', marcas: cli.marcas || [], conPlan: cli.conPlan === true || (origen || 'cms') === 'cms'},
+          semana: cli.semana || null, hito: cli.hito || '', antig: cli.antig || null, marcas: cli.marcas || [], conPlan: cli.conPlan === true || (origen || 'cms') === 'cms'},
     ses: clonar({id: ses.id, etiqueta: ses.etiqueta || '', titulo: ses.titulo || '',
                  rotulo: ses.rotulo || ses.titulo || ses.etiqueta || '', bloques: ses.bloques})});
 }
@@ -1337,6 +1348,12 @@ async function refrescarFichasCMS(){
     const sem = (d.semana && d.semana.meta) ? {vino: d.semana.vino, meta: d.semana.meta} : null;
     if (JSON.stringify(f.cli.semana || null) !== JSON.stringify(sem)){ f.cli.semana = sem; cambio = true; }
     if (d.conPlan === true && f.cli.conPlan !== true){ f.cli.conPlan = true; cambio = true; }
+  }
+  // v55: las fichas que ya estaban en el tablero toman su antigüedad del catálogo descargado.
+  for (const f of fichas){
+    if (f.cli.antig || !cliCMS(f.cli.id)) continue;
+    const a = (CATALOGO.find(x => x.id === f.cli.id) || {}).antig;
+    if (a){ f.cli.antig = a; cambio = true; }
   }
   if (cambio){ render(); empujarEstado(); }
 }
@@ -1636,7 +1653,8 @@ function headHTML(f, conBotones){
   // En el computador de control sigue saliendo: el coach lo usa para saber qué día eligió.
   // v49/v50: el hito («3 meses en Patagonia») sale también en el TV, celebrado y la semana del hito (lo decide el CMS). La molestia es un dato de
   // salud: SOLO en el computador del coach, y se lee del catálogo (no se guarda en la ficha, que viaja al TV).
-  const hito = c.hito ? hitoHTML(c) : '';
+  // v55: el hito ya no lleva cinta ni confeti: lo dice la insignia, con un brillo suave en la ficha esa semana.
+  const insignia = c.antig ? insigniaHTML(c.antig) : '';
   const mol = ES_TV ? null : ((CATALOGO.find(x => x.id === c.id) || {}).molestia || null);
   const molH = mol ? `<div class="c-mol ${mol.nivel}">${mol.nivel === 'alerta' ? '⚠️ Posible lesión' : '⚠️ Dolor'}${mol.zona ? ': ' + esc(mol.zona) : ''}</div>` : '';
   const meta = metaLinea(f);
@@ -1646,13 +1664,161 @@ function headHTML(f, conBotones){
   return `<div class="c-head">
     <div class="c-id">
       <div class="c-name">${esc(c.nombre)}</div>
-      ${(metaVisible || diaVisible) ? `<div class="c-fila">${metaVisible ? `<div class="c-meta">${esc(meta)}</div>` : ''}${diaVisible}</div>` : ''}${sem}${hito}${molH}
+      ${(metaVisible || diaVisible) ? `<div class="c-fila">${metaVisible ? `<div class="c-meta">${esc(meta)}</div>` : ''}${diaVisible}</div>` : ''}${sem}${molH}
     </div>
+    ${insignia}
     ${conBotones?`<div class="c-acc">
        ${nTV === 2 ? `<button class="c-tv" data-tv="${f.uid}" title="Pasar al otro televisor">TV ${f.tv || 1}</button>` : ''}
        <button class="c-ed" data-ed="${f.uid}" title="Editar planificación">✎</button>
        <button class="c-x"  data-x="${f.uid}"  title="Sacar de la pantalla">✕</button></div>`:''}
   </div>`;
+}
+/* v55 · insignias de antigüedad (Daniela, 28-dic-2026). Primer año: medalla con un color por trimestre (Debutante, Promesa,
+   Revelación, Aspirante). Desde el año 1, escudo: bronce Guerrero (1–2), plata Campeón (3–4), oro Héroe (5–7) y Leyenda PF&R
+   (8 o más) con alas y rayos. En el TV va solo el pin con el número; los nombres son para la app del cliente. */
+// Pines de antigüedad PF&R. window.PINS.svg(nivel, opts) → SVG string.
+// nivel: {t:0..4, num:'7', uni:'meses'|'años', q:0..3 (trimestre, solo t0)}
+(function(){
+let uid = 0;
+const METAL = {
+  plata:  ['#FFFFFF','#D7DDE4','#8D99A6','#EEF2F6'],
+  bronce: ['#FFE2C4','#D9925A','#8A4A1F','#F6C59A'],
+  oro:    ['#FFF6C8','#F0C64A','#A8740F','#FFE28A'],
+  leyenda:['#FFF6C8','#F0C64A','#A8740F','#FFE28A']
+};
+const ENAMEL0 = [['#2ECC71','#138A4A'],['#3D8BFF','#1A4FC4'],['#FF9F43','#C9601A'],['#A66BFF','#5B2BC4']];
+function grad(id, m, vertical){
+  const c = METAL[m];
+  return `<linearGradient id="${id}" x1="0" y1="0" x2="${vertical?0:1}" y2="1">
+    <stop offset="0" stop-color="${c[0]}"/><stop offset=".35" stop-color="${c[1]}"/><stop offset=".62" stop-color="${c[2]}"/><stop offset=".85" stop-color="${c[3]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`;
+}
+// laurel: hojas a lo largo de un arco, a un lado
+function laurel(cx, cy, r, t0, t1, n, side, fill, size, edge){
+  const hoja = `M0 0 C${size*.42} ${-size*.35} ${size*.38} ${-size*.8} 0 ${-size} C${-size*.38} ${-size*.8} ${-size*.42} ${-size*.35} 0 0 Z`;
+  let s = '', tallo = [];
+  for (let i = 0; i < n; i++){
+    const t = (t0 + (t1 - t0) * i / (n - 1)) * Math.PI / 180;
+    const x = cx + side * r * Math.sin(t), y = cy + r * Math.cos(t);
+    tallo.push(x.toFixed(1) + ' ' + y.toFixed(1));
+    const dx = side * Math.cos(t), dy = -Math.sin(t);
+    const rot = Math.atan2(dx, -dy) * 180 / Math.PI;
+    for (const k of [-1, 1]){
+      s += `<path d="${hoja}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(rot + k * 42).toFixed(1)})" fill="${fill}" stroke="${edge}" stroke-width=".6"/>`;
+    }
+  }
+  // hoja de la punta
+  const tt = t1 * Math.PI / 180, xe = cx + side * r * Math.sin(tt), ye = cy + r * Math.cos(tt);
+  const rot = Math.atan2(side * Math.cos(tt), Math.sin(tt)) * 180 / Math.PI;
+  s += `<path d="${hoja}" transform="translate(${xe.toFixed(1)} ${ye.toFixed(1)}) rotate(${rot.toFixed(1)})" fill="${fill}" stroke="${edge}" stroke-width=".6"/>`;
+  return `<path d="M${tallo.join(' L')}" fill="none" stroke="${edge}" stroke-width="1.4" stroke-linecap="round"/>` + s;
+}
+const SHIELD = 'M60 10 L100 22 V58 C100 86 82 104 60 114 C38 104 20 86 20 58 V22 Z';
+const SHIELD_IN = 'M60 17 L93 27 V58 C93 81 78 97 60 106 C42 97 27 81 27 58 V27 Z';
+function estrella(cx, cy, R, r, n){
+  let p = [];
+  for (let i = 0; i < n * 2; i++){ const a = Math.PI * i / n - Math.PI / 2, rr = i % 2 ? r : R; p.push((cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1)); }
+  return 'M' + p.join(' L') + 'Z';
+}
+// montaña del logo (pico con nieve)
+function logo(cx, y, fill, nieve, pesa){
+  // Montaña original (la de antes) y, separada por un espacio claro, la barra con sus discos.
+  const p = pesa || fill, by = y - 0.5;        // la barra va pegada a la base de la montaña, como en el logo
+  return monte(cx, y, 32, fill, nieve) + `
+    <rect x="${cx-26}" y="${by}" width="52" height="3" rx="1.5" fill="${p}"/>
+    <rect x="${cx-24}" y="${by-4.6}" width="4" height="12.2" rx="1.2" fill="${p}"/><rect x="${cx+20}" y="${by-4.6}" width="4" height="12.2" rx="1.2" fill="${p}"/>
+    <rect x="${cx-27.6}" y="${by-2.2}" width="3.4" height="7.4" rx="1" fill="${p}"/><rect x="${cx+24.2}" y="${by-2.2}" width="3.4" height="7.4" rx="1" fill="${p}"/>`;
+}
+function monte(cx, y, w, fill, nieve){
+  const h = w * .55;
+  return `<path d="M${cx-w/2} ${y} L${cx-w*.12} ${y-h*.72} L${cx-w*.02} ${y-h*.55} L${cx+w*.1} ${y-h} L${cx+w/2} ${y} Z" fill="${fill}"/>
+    <path d="M${cx+w*.1} ${y-h} L${cx+w*.22} ${y-h*.72} L${cx+w*.14} ${y-h*.66} L${cx+w*.08} ${y-h*.76} L${cx+w*.0} ${y-h*.7} Z" fill="${nieve}"/>`;
+}
+
+function leyenda(id, num, largo){
+  const g = `url(#${id}m)`, gv = `url(#${id}v)`;
+  const ala = (side) => {
+    let p = '';
+    for (let i = 0; i < 4; i++){
+      const y = 44 + i * 11, len = 30 - i * 4.5, x0 = side < 0 ? 24 : 96;
+      const x1 = x0 + side * len, ym = y - 8 + i * 1.5;
+      p += `<path d="M${x0} ${y} Q${x0 + side*len*.55} ${ym - 6} ${x1} ${ym} Q${x0 + side*len*.5} ${y + 2} ${x0} ${y + 7} Z" fill="${gv}" stroke="#7a520c" stroke-width=".6"/>`;
+    }
+    return p;
+  };
+  return `
+    <path d="${estrella(60, 60, 62, 40, 28)}" fill="${g}" opacity=".95"/>
+    <circle cx="60" cy="60" r="44" fill="none" stroke="#FFE9A8" stroke-width=".8" opacity=".7"/>
+    ${ala(-1)}${ala(1)}
+    <path d="${SHIELD}" fill="${g}"/><path d="${SHIELD_IN}" fill="url(#${id}e)"/>
+    <path d="${SHIELD_IN}" fill="none" stroke="${g}" stroke-width="1.3" transform="translate(60 60) scale(.88) translate(-60 -60)"/>
+    ${logo(60, 40, gv, gv, gv)}
+    <text x="60" y="${largo?88:92}" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="${largo?30:36}" fill="${gv}">${num}</text>
+    <path d="${estrella(42, 96, 3.2, 1.3, 4)}" fill="#FFF6C8"/><path d="${estrella(80, 30, 2.6, 1, 4)}" fill="#FFF6C8"/>`;
+}
+function svg(n, o){
+  o = o || {}; const id = 'p' + (uid++); const conCinta = !!o.nombre;
+  const H = conCinta ? 150 : 120;
+  const num = String(n.num), largo = num.length > 1;
+  let d = '', body = '';
+  if (n.t === 0){
+    const e = ENAMEL0[n.q || 0], q = (n.q || 0) + 1;
+    d += grad(id+'m','plata') + `<radialGradient id="${id}e" cx=".4" cy=".32" r=".85"><stop offset="0" stop-color="${e[0]}"/><stop offset="1" stop-color="${e[1]}"/></radialGradient>`
+       + `<linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${e[1]}"/><stop offset=".5" stop-color="${e[0]}"/><stop offset="1" stop-color="${e[1]}"/></linearGradient>`;
+    let rayos = '';
+    for (let i = 0; i < 24; i++){ const a1 = i * 15 * Math.PI / 180, a2 = (i * 15 + 7) * Math.PI / 180;
+      rayos += `<path d="M60 62 L${(60 + 44 * Math.cos(a1)).toFixed(1)} ${(62 + 44 * Math.sin(a1)).toFixed(1)} L${(60 + 44 * Math.cos(a2)).toFixed(1)} ${(62 + 44 * Math.sin(a2)).toFixed(1)} Z" fill="#fff" opacity=".07"/>`; }
+    let pips = '';
+    for (let i = 0; i < 4; i++){ const ang = (-135 + i * 30) * Math.PI / 180 + Math.PI / 4 - Math.PI / 2 + Math.PI / 2;
+      const ax = (-45 + i * 30) * Math.PI / 180; const px = 60 + 46.5 * Math.sin(ax), py = 62 - 46.5 * Math.cos(ax);
+      pips += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.4" fill="${i < q ? '#fff' : 'rgba(0,0,0,.35)'}" stroke="${i < q ? e[1] : 'rgba(255,255,255,.5)'}" stroke-width="1"/>`; }
+    body = `<path d="M38 92 L26 122 L36 118 L42 128 L52 98 Z" fill="url(#${id}c)" stroke="${e[1]}" stroke-width=".8"/>
+      <path d="M82 92 L94 122 L84 118 L78 128 L68 98 Z" fill="url(#${id}c)" stroke="${e[1]}" stroke-width=".8"/>
+      <circle cx="60" cy="62" r="52" fill="url(#${id}m)"/>
+      <circle cx="60" cy="62" r="52" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="0.1 5.3" stroke-linecap="round" opacity=".9"/>
+      <circle cx="60" cy="62" r="44" fill="url(#${id}e)"/>${rayos}
+      <circle cx="60" cy="62" r="44" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+      ${logo(60, 42, '#fff', '#fff', '#fff')}
+      <text x="60" y="${largo?90:93}" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="${largo?30:36}" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width="1" paint-order="stroke">${num}</text>${pips}`;
+  } else if (n.t === 4){
+    d += grad(id+'m','leyenda') + grad(id+'v','leyenda',true) + `<radialGradient id="${id}e" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#3a0f52"/><stop offset=".6" stop-color="#160a1c"/><stop offset="1" stop-color="#0b0b0a"/></radialGradient>`;
+    body = leyenda(id, num, largo);
+  } else {
+    const m = ['','bronce','plata','oro','leyenda'][n.t];
+    d += grad(id+'m', m) + grad(id+'v', m, true);
+    const esmalte = n.t === 4 ? '#141413' : '#1F1F1E';
+    let deco = '';
+    const borde = {2:'#5d6670',3:'#7a520c'}[n.t];
+    if (false){ const tope = n.t === 3 ? 150 : 115, cant = n.t === 3 ? 8 : 6;
+      deco += laurel(60, 62, 50, 25, tope, cant, -1, `url(#${id}v)`, 13, borde) + laurel(60, 62, 50, 25, tope, cant, 1, `url(#${id}v)`, 13, borde)
+            + `<path d="M52 112 L60 106 L68 112 L64 118 L60 114 L56 118 Z" fill="url(#${id}m)" stroke="${borde}" stroke-width=".6"/>`; }
+    if (n.t === 4) deco = `<path d="${estrella(60, 60, 60, 46, 16)}" fill="url(#${id}m)" opacity=".9"/>` + deco;
+    const estrellas = false ? `<path d="${estrella(60, 13, 7, 3, 5)}" fill="url(#${id}m)"/>` : '';
+    body = `${deco}<path d="${SHIELD}" fill="url(#${id}m)"/><path d="${SHIELD_IN}" fill="${esmalte}"/>
+      ${n.t === 4 ? `<path d="${SHIELD_IN}" fill="none" stroke="url(#${id}m)" stroke-width="1.2" transform="translate(60 60) scale(.9) translate(-60 -60)"/>` : ''}
+      ${logo(60, 40, `url(#${id}v)`, `url(#${id}v)`, `url(#${id}v)`)}
+      <text x="60" y="${largo?88:92}" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="${largo?30:36}" fill="url(#${id}v)">${num}</text>`;
+  }
+  let cinta = '';
+  if (conCinta){
+    const t = o.nombre.replace(/&amp;/g,'&').toUpperCase().replace(/&/g,'&amp;'), tl = t.replace(/&amp;/g,'&').length, fs = Math.min(13, 102 / (tl * .68));
+    const col = n.t === 0 ? ENAMEL0[n.q||0][1] : null;
+    const fillC = n.t === 0 ? col : n.t === 4 ? '#0b0b0a' : `url(#${id}m)`, ink = n.t === 0 ? '#fff' : (n.t === 4 ? `url(#${id}v)` : '#1D1D1B');
+    cinta = `<rect x="3" y="110" width="114" height="27" rx="5" fill="${fillC}"${n.t===4?` stroke="url(#${id}m)" stroke-width="2"`:""}/>
+      <text x="60" y="${123 + fs*.36}" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="${fs.toFixed(1)}" letter-spacing=".6" fill="${ink}">${t}</text>`;
+  }
+  const vb = n.t === 4 ? `-14 -4 148 ${H+4}` : (n.t === 0 && !conCinta) ? `0 0 120 130` : `0 0 120 ${H}`;
+  return `<svg class="pin${n.t===4?' ley':''}" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><defs>${d}</defs>${body}${cinta}</svg>`;
+}
+function nivel(meses){
+  if (meses < 12) return {t:0, num:String(Math.max(1,meses)), q: meses < 3 ? 0 : meses < 6 ? 1 : meses < 9 ? 2 : 3};
+  const a = Math.floor(meses/12);
+  return {t: a < 3 ? 1 : a < 5 ? 2 : a < 8 ? 3 : 4, num: String(a)};
+}
+window.PINS = {svg, nivel};
+})();
+function insigniaHTML(a){
+  if (!a || !(a.meses >= 0)) return '';
+  return `<div class="c-ins" aria-hidden="true">${PINS.svg(PINS.nivel(a.meses))}</div>`;
 }
 /* v50 · hito celebrado. «3 meses en Patagonia» → medalla con el 3, «¡3 MESES EN PATAGONIA!» y «¡Felicitaciones, Ivonne!». */
 function hitoHTML(c){
@@ -1698,10 +1864,11 @@ function marcasHTML(f){
 }
 function cardHTML(f){
   const hito = !!f.cli.hito;
+  const leyenda = !!(f.cli.antig && f.cli.antig.meses >= 96);
   // El aviso va DENTRO de .blocks: así lo mide altoNatural y el empaquetado no lo corta.
   const blocks = blocksHTML(f.ses).replace(/<\/div>$/, marcasHTML(f) + '</div>');
-  return `<article class="card${f.cli.tipo==='kinesiologia'?' kin':''}${hito ? ' hito' : ''}" data-u="${f.uid}">
-    ${hito ? confetiHTML(f.uid) : ''}${headHTML(f, !ES_TV)}<div class="c-body">${blocks}</div></article>`;
+  return `<article class="card${f.cli.tipo==='kinesiologia'?' kin':''}${hito ? ' subio' : ''}${leyenda ? ' leyenda' : ''}" data-u="${f.uid}">
+    ${headHTML(f, !ES_TV)}<div class="c-body">${blocks}</div></article>`;
 }
 
 /* ---------- empaquetado ---------- */
@@ -2102,10 +2269,11 @@ function aplicarEdicion(){
     ya.origen = 'libre'; ya.ses = clonar({...ses, rotulo: ses.etiqueta}); ya.cli.tipo = tipo; ya.asis = null; ya.sr = null; ya.editado = false;
     ya.cli.conPlan = ya.cli.conPlan || edCli.conPlan === true;
     if (edCli.semana) ya.cli.semana = edCli.semana;
+    if (edCli.antig) ya.cli.antig = edCli.antig;
     f = ya;
   } else {
     if (fichas.length >= cap()){ toast(`Pantalla llena (${cap()})`, true); return null; }
-    nuevaFicha(edCli ? {id: edCli.id, nombre: edCli.nombre, tipo, conPlan: edCli.conPlan === true, semana: edCli.semana || null} : {id: 'libre-'+nLibre, nombre, tipo, profesional:'', plan:'', objetivo:'', hora:''},
+    nuevaFicha(edCli ? {id: edCli.id, nombre: edCli.nombre, tipo, conPlan: edCli.conPlan === true, semana: edCli.semana || null, antig: edCli.antig || null} : {id: 'libre-'+nLibre, nombre, tipo, profesional:'', plan:'', objetivo:'', hora:''},
                ses, 'libre');
     f = fichas[fichas.length-1];
   }

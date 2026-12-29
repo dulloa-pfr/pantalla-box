@@ -844,11 +844,21 @@ solo (`pintarAnoNuevo`): «FALTAN N DÍAS PARA EL 2027» → el 31 «¡ESTA NOCH
 NUEVO! 2027». Versión angosta (<1700px) y con `compacta` (≥10 personas) usa el grupo `.anv-angosto`. Del 7-ene vuelve
 la pantalla normal.
 
-**28-12-2026 — v53 (rama `propuesta/mejoras-28dic`, sin publicar): fichas del TV más simples, cabecera de Año Nuevo nueva y aviso de hitos.**
+**28-12-2026 — v53/v54 (publicada en la v54): fichas del TV más simples, cabecera de Año Nuevo nueva y aviso de hitos.**
 Pedido de Daniela (28-dic). En el TV la franja de la ficha lleva solo el nombre y el termómetro de la semana: «Día 1», «Día 1 de 2», el nombre
 de la sesión y «Plan kinésico» ya no salen ahí (la planificación está debajo); el computador del coach los sigue mostrando. La cabecera ancha de
 Año Nuevo es una sola frase centrada («FALTAN 4 DÍAS PARA EL 2027», 2027 grande en dorado) con «GRACIAS POR ENTRENAR CON NOSOTROS ESTE 2026»
 debajo, fuegos en dorado/magenta/lima y sin confeti ni serpentinas sobre la hora y los contadores; la versión angosta no cambia y
 `pintarAnoNuevo` sigue cambiando el texto. En el computador de control, «HOY CELEBRAN Diego (6 meses) · …» abajo a la izquierda con quienes
 están en el tablero con hito; nunca en el TV. El termómetro ya contaba la sesión de hoy desde el CMS (planYSemana, 18-dic): no se tocó.
+
+**28-12-2026 — v55: insignia de antigüedad en cada ficha y el hito sin cinta.** Daniela (28-dic). El CMS manda
+`antiguedad {meses, sexo}` en el catálogo (CMS c19b107, `shared/antiguedadPantalla.ts`: meses desde `clienteDesde` o lo
+que asegura `antiguedadMinAnios`, lo mayor). La ficha lleva el pin a la derecha del nombre (`insigniaHTML`, generador
+`PINS`): primer año medalla con un color por trimestre (Debutante verde 0–3, Promesa azul 3–6, Revelación naranjo 6–9,
+Aspirante morado 9–12, con un punto encendido por trimestre); desde el año 1 escudo con la montaña y la pesa del logo en el
+metal del borde: Guerrero bronce 1–2, Campeón plata 3–4, Héroe oro 5–7; Leyenda PF&R (8+) con alas y rayos, más grande, y la
+ficha con borde dorado. En el TV va solo el pin con el número; los nombres de nivel son para la app. El hito ya no lleva
+cinta ni confeti: solo un brillo suave (`.subio`) esa semana, y el «HOY CELEBRAN» del coach. Las fichas que ya estaban en
+el tablero toman la antigüedad del catálogo en `refrescarFichasCMS`. Sin `antiguedad` la ficha se ve sin insignia.
 
