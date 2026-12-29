@@ -1823,12 +1823,16 @@ function svg(n, o){
       <text x="60" y="${largo?88:92}" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="${largo?30:36}" fill="url(#${id}v)">${num}</text>`;
   }
   if (o.unidad){
-    // v57: «AÑOS» / «MESES» bajo el número, solo en las insignias grandes (en la chica del TV no se leería).
+    // v57: «AÑOS» / «MESES» bajo el número en las insignias grandes.
+    // v58 (Daniela, tema 2 msg 12376, 29-dic-2026: «en los escudos debe salir la palabra años bajo el número»): también en el
+    // escudo chico de cada ficha (o.unidad === 'chica'), con la palabra más grande para que se lea en el TV.
+    const chica = o.unidad === 'chica';
     const n1 = num === '1', uni = n.t === 0 ? (n1 ? 'MES' : 'MESES') : (n1 ? 'AÑO' : 'AÑOS');
     let ny = 0;
     body = body.replace(/(<text x="60" y=")(\d+)(" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="(?:30|36)")/,
-      (m, a, y, b) => { ny = Number(y) - 9; return a + ny + b.replace(/font-size="(30|36)"/, (q, f) => `font-size="${Math.round(Number(f) * .85)}"`); });
-    if (ny) body += `<text x="60" y="${ny + 14}" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="14" letter-spacing=".4" fill="${n.t === 0 ? '#fff' : `url(#${id}v)`}">${uni}</text>`;
+      (m, a, y, b) => { ny = chica ? 72 : Number(y) - 9; return a + ny + b.replace(/font-size="(30|36)"/, (q, f) => `font-size="${Math.round(Number(f) * (chica ? .75 : .85))}"`); });
+    if (ny && chica) body += `<text x="60" y="90" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="15" textLength="${uni.length > 3 ? 35 : 27}" lengthAdjust="spacingAndGlyphs" fill="url(#${id}v)">${uni}</text>`;
+    else if (ny) body += `<text x="60" y="${ny + 14}" text-anchor="middle" font-family="Inter Tight,Arial" font-weight="900" font-size="14" letter-spacing=".4" fill="${n.t === 0 ? '#fff' : `url(#${id}v)`}">${uni}</text>`;
   }
   let cinta = '';
   if (conCinta){
@@ -1876,7 +1880,9 @@ function celebracionHTML(c){
 }
 function insigniaHTML(a){
   if (!a || !(a.meses >= 0)) return '';
-  return `<div class="c-ins" aria-hidden="true">${PINS.svg(PINS.nivel(a.meses))}</div>`;
+  // v58: en los escudos (1 año o más) va «AÑOS» bajo el número; las medallas del primer año siguen solo con el número.
+  const nv = PINS.nivel(a.meses);
+  return `<div class="c-ins" aria-hidden="true">${PINS.svg(nv, nv.t >= 1 ? {unidad: 'chica'} : {})}</div>`;
 }
 /* v50 · hito celebrado. «3 meses en Patagonia» → medalla con el 3, «¡3 MESES EN PATAGONIA!» y «¡Felicitaciones, Ivonne!». */
 function hitoHTML(c){
