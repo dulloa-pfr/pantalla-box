@@ -870,3 +870,10 @@ primer mes con nosotros», y «¡Felicitaciones, Alejandro!». Ese día la insig
 sin confeti. El CMS (pantallaSeguimiento.ts) ahora marca hitos a los 1, 3, 6, 9 meses y en cada aniversario, y no
 celebra un aniversario que `antiguedadMinAnios` desmiente.
 
+**28-12-2026 — v57: menos texto y menos celebraciones a la vez.** Daniela: con muchas fichas la celebración molesta.
+El panel deja solo la insignia grande, «¡1 AÑO!» y «¡Felicitaciones, Alejandro!» (sin la bajada); con `compacta` (10 o más)
+queda solo la insignia y el tiempo. `elegirCelebran`: como máximo `MAX_CELEBRAN = 2` por pantalla, primero los hitos
+más grandes; el resto lleva su insignia normal y sigue en «HOY CELEBRAN». La insignia grande lleva «AÑO/AÑOS/MESES» bajo el
+número (`PINS.svg(..., {unidad:true})`); la chica del TV no, porque no se leería. En el CMS cada hito se celebra un solo
+día: el primero que viene desde que lo cumplió.
+
