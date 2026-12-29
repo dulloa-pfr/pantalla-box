@@ -874,6 +874,6 @@ celebra un aniversario que `antiguedadMinAnios` desmiente.
 El panel deja solo la insignia grande, «¡1 AÑO!» y «¡Felicitaciones, Alejandro!» (sin la bajada); con `compacta` (10 o más)
 queda solo la insignia y el tiempo. `elegirCelebran`: como máximo `MAX_CELEBRAN = 2` por pantalla, primero los hitos
 más grandes; el resto lleva su insignia normal y sigue en «HOY CELEBRAN». La insignia grande lleva «AÑO/AÑOS/MESES» bajo el
-número (`PINS.svg(..., {unidad:true})`); la chica del TV no, porque no se leería. En el CMS cada hito se celebra un solo
-día: el primero que viene desde que lo cumplió.
+número (`PINS.svg(..., {unidad:true})`); la chica del TV no, porque no se leería. En el CMS cada hito se celebra en sus
+2 primeras visitas desde que lo cumplió (`VISITAS_HITO`; primero fue 1, Daniela pidió más de un día).
 
