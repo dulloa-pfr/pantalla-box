@@ -1373,10 +1373,12 @@ async function refrescarFichasCMS(){
     if (d.conPlan === true && f.cli.conPlan !== true){ f.cli.conPlan = true; cambio = true; }
   }
   // v55: las fichas que ya estaban en el tablero toman su antigüedad del catálogo descargado.
+  // v62 (Daniela, tema 2, 12957, 30-dic-2026): también cuando CAMBIA en el CMS. Antes solo se copiaba si la ficha no
+  // tenía insignia, así que al corregir los años de Joaquín y Marcelo su ficha siguió con la insignia vieja.
   for (const f of fichas){
-    if (f.cli.antig || !cliCMS(f.cli.id)) continue;
+    if (!cliCMS(f.cli.id)) continue;
     const a = (CATALOGO.find(x => x.id === f.cli.id) || {}).antig;
-    if (a){ f.cli.antig = a; cambio = true; }
+    if (a && JSON.stringify(a) !== JSON.stringify(f.cli.antig || null)){ f.cli.antig = a; cambio = true; }
   }
   if (cambio){ render(); empujarEstado(); }
 }
