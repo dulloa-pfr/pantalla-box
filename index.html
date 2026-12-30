@@ -1953,8 +1953,7 @@ function altoNatural(card){
        + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 4;
 }
 function tableros(){ return [...document.querySelectorAll('.board')].filter(b => b.querySelector('.card')); }
-function aplicar(fs){
-  const bs = tableros();
+function aplicar(fs, bs = tableros()){
   bs.forEach(b => b.querySelectorAll('.card').forEach(c => { c.querySelector('.c-body').style.fontSize = fs.toFixed(2)+'px'; c.style.setProperty('--fs', fs.toFixed(2)+'px'); }));
   if (bs[0]) bs[0].offsetHeight;
   bs.forEach(b => b.querySelectorAll('.card').forEach(c => {
@@ -1964,14 +1963,14 @@ function aplicar(fs){
   if (add) add.style.gridRow = 'span ' + Math.ceil((78+GAP)/(ROW+GAP));
   return bs.every(b => b.scrollHeight <= b.clientHeight + 1);
 }
-function mejorTamano(){
-  if (aplicar(FMAX)) return FMAX;
+function mejorTamano(bs = tableros()){
+  if (aplicar(FMAX, bs)) return FMAX;
   let lo = FMIN, hi = FMAX, ok = null;
-  for (let i = 0; i < 12; i++){ const m = (lo+hi)/2; if (aplicar(m)){ ok = m; lo = m; } else hi = m; }
+  for (let i = 0; i < 12; i++){ const m = (lo+hi)/2; if (aplicar(m, bs)){ ok = m; lo = m; } else hi = m; }
   return ok;
 }
-function crecerCadaUna(base){
-  tableros().forEach(b => b.querySelectorAll('.card').forEach(card => {
+function crecerCadaUna(base, bs = tableros()){
+  bs.forEach(b => b.querySelectorAll('.card').forEach(card => {
     const body = card.querySelector('.c-body');
     // v60: si a la letra común ya no cabe (el alto de la grilla se redondea a filas de 6 px), se achica SOLO esa
     // ficha hasta que entre entera. Antes se dejaba como estaba y quedaba cortada abajo (Daniela, tema 2, 30-dic).
@@ -1993,41 +1992,54 @@ function crecerCadaUna(base){
   }));
 }
 function empaquetar(){
+  // v61 (Daniela, tema 2, msg 12837, 30-dic-2026): «lo de kinesiología le quita mucho espacio a entrenamiento».
+  // Cada franja tiene ahora su propia letra: kine queda angosta (lo justo para su gente) y solo se ensancha, de a
+  // poco y hasta 34%, si sus fichas no caben ni con la letra mínima. Entrenamiento usa todo el resto.
   const b = $('#board'), k = $('#boardKine');
   b.classList.remove('scroll'); if (k) k.classList.remove('scroll');
   const n = b.querySelectorAll('.card').length;
-  if (!n && !(k && k.querySelector('.card'))) return;
+  const kc = k ? k.querySelectorAll('.card').length : 0;
+  if (!n && !kc) return;
+  let kfs = FMAX;
+  if (kc){
+    if (k.dataset.basis){ k.style.flexBasis = k.dataset.basis; k.style.setProperty('--cols', k.dataset.cols); }
+    kfs = mejorTamano([k]);
+    let ancho = parseFloat(k.style.flexBasis) || 19;
+    while (kfs === null && ancho < 34){
+      ancho = Math.min(34, ancho + 4); k.style.flexBasis = ancho + '%'; kfs = mejorTamano([k]);
+    }
+    if (kfs === null && kc >= 2 && getComputedStyle(k).getPropertyValue('--cols').trim() === '1'){
+      k.style.setProperty('--cols', 2); kfs = mejorTamano([k]);
+      if (kfs === null) k.style.setProperty('--cols', 1);
+    }
+  }
   let mejorCols = null, mejorFs = -1;
-  const probar = () => {
-    for (let cols = Math.max(2, Math.min(3, n||2)); cols <= Math.min(7, Math.max(3, n||3)); cols++){
+  if (n){
+    for (let cols = Math.max(2, Math.min(3, n)); cols <= Math.min(7, Math.max(3, n)); cols++){
       b.style.setProperty('--cols', cols);
-      const fs = mejorTamano();
+      const fs = mejorTamano([b]);
       if (fs !== null && fs > mejorFs + 0.15){ mejorFs = fs; mejorCols = cols; }
     }
-  };
-  probar();
-  // v60 (Daniela, tema 2, 30-dic-2026): con 4 fichas de kine en una franja angosta, kine no cabía ni con la letra mínima
-  // y TODO el tablero pasaba a modo scroll (en el TV nadie puede bajar: Arleny quedaba cortada y arrastraba a
-  // entrenamiento). Antes de rendirse, la franja de kine prueba dos columnas y más ancho.
-  // Con 3 o más en kine se prueban las dos formas y queda la que deja la letra más grande.
-  const kc = k ? k.querySelectorAll('.card').length : 0;
-  if (kc >= 2 && getComputedStyle(k).getPropertyValue('--cols').trim() === '1' && (mejorCols === null || kc >= 3)){
-    const antes = {cols: mejorCols, fs: mejorFs, basis: k.style.flexBasis};
-    mejorCols = null; mejorFs = -1;
-    k.style.setProperty('--cols', 2); k.style.flexBasis = kc > 6 ? '40%' : '34%';
-    probar();
-    if (antes.cols !== null && (mejorCols === null || mejorFs < antes.fs + 0.5)){   // la franja angosta era mejor: se vuelve a ella
-      k.style.setProperty('--cols', 1); k.style.flexBasis = antes.basis; mejorCols = antes.cols; mejorFs = antes.fs;
+  }
+  let falta = false;
+  if (n){
+    if (mejorCols === null){
+      b.style.setProperty('--cols', Math.min(5, Math.max(2, Math.ceil(Math.sqrt(n)))));
+      aplicar(FMIN, [b]); b.classList.add('scroll'); crecerCadaUna(FMIN, [b]); falta = true;
+    } else {
+      b.style.setProperty('--cols', mejorCols); aplicar(mejorFs, [b]); crecerCadaUna(mejorFs, [b]);
     }
   }
-  if (mejorCols === null){
-    b.style.setProperty('--cols', Math.min(5, Math.max(2, Math.ceil(Math.sqrt(n)))));
-    aplicar(FMIN); tableros().forEach(x => x.classList.add('scroll')); crecerCadaUna(FMIN);
-    avisarQueNoCaben(n); return;
+  if (kc){
+    if (kfs === null){ aplicar(FMIN, [k]); k.classList.add('scroll'); crecerCadaUna(FMIN, [k]); falta = true; }
+    else {
+      // kine no crece más que entrenamiento: las dos franjas se leen parejas.
+      const fk = n && mejorCols !== null ? Math.min(kfs, mejorFs) : kfs;
+      aplicar(fk, [k]); crecerCadaUna(fk, [k]);
+    }
   }
+  if (falta){ avisarQueNoCaben(n + kc); return; }
   avisoNoCaben = false;
-  b.style.setProperty('--cols', mejorCols);
-  aplicar(mejorFs); crecerCadaUna(mejorFs);
 }
 
 let avisoNoCaben = false;
@@ -2080,8 +2092,11 @@ function render(){
   // la franja de kinesiología ocupa lo justo: mientras menos gente haya en kine,
   // más ancho queda para las fichas de entrenamiento.
   const n = kine.length;
-  k.style.flexBasis = usaKine ? (n > 6 ? '36%' : n > 4 ? '30%' : n > 2 ? '24%' : '17%') : '0';
-  k.style.setProperty('--cols', n > 6 ? 2 : 1);
+  // v61: más angosta que antes (Dani, msg 12837); empaquetar() la ensancha solo si sus fichas no caben.
+  k.dataset.basis = usaKine ? (n > 6 ? '30%' : n > 4 ? '26%' : n > 2 ? '21%' : '17%') : '0';
+  k.dataset.cols = n > 6 ? 2 : 1;
+  k.style.flexBasis = k.dataset.basis;
+  k.style.setProperty('--cols', k.dataset.cols);
 
   $('#nEnt').textContent = ent.length;
   $('#nKin').textContent = kine.length;
