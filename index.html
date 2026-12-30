@@ -1358,6 +1358,17 @@ const cliCMS = id => /^cl_\d+$/.test(String(id || ''));
 // el computador de control junto con cada sincronización; la TV lo recibe por el tablero.
 async function refrescarFichasCMS(){
   if (ES_TV || (CONFIG.endpointEstado && !estadoListo)) return;
+  // v55: las fichas que ya estaban en el tablero toman su antigüedad del catálogo descargado.
+  // v62/v64 (Daniela, tema 2, 12957/12964, 30-dic-2026): también cuando CAMBIA en el CMS, y también las de High
+  // Performance (hp_). Antes solo se copiaba si la ficha no tenía insignia: al corregir los años de Joaquín y Marcelo su
+  // ficha siguió con la vieja, y Geraldine (HP) nunca la tuvo. Va antes de la consulta de la semana para no depender de ella.
+  let cambioAntig = false;
+  for (const f of fichas){
+    if (!/^(cl|hp)_\d+$/.test(String(f.cli.id || ''))) continue;
+    const a = (CATALOGO.find(x => x.id === f.cli.id) || {}).antig;
+    if (a && JSON.stringify(a) !== JSON.stringify(f.cli.antig || null)){ f.cli.antig = a; cambioAntig = true; }
+  }
+  if (cambioAntig){ render(); empujarEstado(); }
   const u = urlCMS('semana'); if (!u) return;
   const ids = [...new Set(fichas.filter(f => cliCMS(f.cli.id)).map(f => f.cli.id))].slice(0, 40);
   if (!ids.length) return;
@@ -1371,14 +1382,6 @@ async function refrescarFichasCMS(){
     const sem = (d.semana && d.semana.meta) ? {vino: d.semana.vino, meta: d.semana.meta} : null;
     if (JSON.stringify(f.cli.semana || null) !== JSON.stringify(sem)){ f.cli.semana = sem; cambio = true; }
     if (d.conPlan === true && f.cli.conPlan !== true){ f.cli.conPlan = true; cambio = true; }
-  }
-  // v55: las fichas que ya estaban en el tablero toman su antigüedad del catálogo descargado.
-  // v62 (Daniela, tema 2, 12957, 30-dic-2026): también cuando CAMBIA en el CMS. Antes solo se copiaba si la ficha no
-  // tenía insignia, así que al corregir los años de Joaquín y Marcelo su ficha siguió con la insignia vieja.
-  for (const f of fichas){
-    if (!cliCMS(f.cli.id)) continue;
-    const a = (CATALOGO.find(x => x.id === f.cli.id) || {}).antig;
-    if (a && JSON.stringify(a) !== JSON.stringify(f.cli.antig || null)){ f.cli.antig = a; cambio = true; }
   }
   if (cambio){ render(); empujarEstado(); }
 }
