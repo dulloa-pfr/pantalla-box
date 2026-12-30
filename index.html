@@ -1968,7 +1968,17 @@ function mejorTamano(){
 function crecerCadaUna(base){
   tableros().forEach(b => b.querySelectorAll('.card').forEach(card => {
     const body = card.querySelector('.c-body');
-    if (!fits(body)) return;
+    // v60: si a la letra común ya no cabe (el alto de la grilla se redondea a filas de 6 px), se achica SOLO esa
+    // ficha hasta que entre entera. Antes se dejaba como estaba y quedaba cortada abajo (Daniela, tema 2, 30-dic).
+    if (!fits(body)){
+      let lo = 5, hi = base, mejor = 5;
+      for (let i = 0; i < 10; i++){
+        const m = (lo+hi)/2; body.style.fontSize = m.toFixed(2)+'px'; card.style.setProperty('--fs', m.toFixed(2)+'px');
+        if (fits(body)){ mejor = m; lo = m; } else hi = m;
+      }
+      body.style.fontSize = mejor.toFixed(2)+'px'; card.style.setProperty('--fs', mejor.toFixed(2)+'px');
+      return;
+    }
     let lo = base, hi = FMAX, mejor = base;
     for (let i = 0; i < 10; i++){
       const m = (lo+hi)/2; body.style.fontSize = m.toFixed(2)+'px'; card.style.setProperty('--fs', m.toFixed(2)+'px');
@@ -1983,10 +1993,27 @@ function empaquetar(){
   const n = b.querySelectorAll('.card').length;
   if (!n && !(k && k.querySelector('.card'))) return;
   let mejorCols = null, mejorFs = -1;
-  for (let cols = Math.max(2, Math.min(3, n||2)); cols <= Math.min(7, Math.max(3, n||3)); cols++){
-    b.style.setProperty('--cols', cols);
-    const fs = mejorTamano();
-    if (fs !== null && fs > mejorFs + 0.15){ mejorFs = fs; mejorCols = cols; }
+  const probar = () => {
+    for (let cols = Math.max(2, Math.min(3, n||2)); cols <= Math.min(7, Math.max(3, n||3)); cols++){
+      b.style.setProperty('--cols', cols);
+      const fs = mejorTamano();
+      if (fs !== null && fs > mejorFs + 0.15){ mejorFs = fs; mejorCols = cols; }
+    }
+  };
+  probar();
+  // v60 (Daniela, tema 2, 30-dic-2026): con 4 fichas de kine en una franja angosta, kine no cabía ni con la letra mínima
+  // y TODO el tablero pasaba a modo scroll (en el TV nadie puede bajar: Arleny quedaba cortada y arrastraba a
+  // entrenamiento). Antes de rendirse, la franja de kine prueba dos columnas y más ancho.
+  // Con 3 o más en kine se prueban las dos formas y queda la que deja la letra más grande.
+  const kc = k ? k.querySelectorAll('.card').length : 0;
+  if (kc >= 2 && getComputedStyle(k).getPropertyValue('--cols').trim() === '1' && (mejorCols === null || kc >= 3)){
+    const antes = {cols: mejorCols, fs: mejorFs, basis: k.style.flexBasis};
+    mejorCols = null; mejorFs = -1;
+    k.style.setProperty('--cols', 2); k.style.flexBasis = kc > 6 ? '40%' : '34%';
+    probar();
+    if (antes.cols !== null && (mejorCols === null || mejorFs < antes.fs + 0.5)){   // la franja angosta era mejor: se vuelve a ella
+      k.style.setProperty('--cols', 1); k.style.flexBasis = antes.basis; mejorCols = antes.cols; mejorFs = antes.fs;
+    }
   }
   if (mejorCols === null){
     b.style.setProperty('--cols', Math.min(5, Math.max(2, Math.ceil(Math.sqrt(n)))));
@@ -2579,6 +2606,13 @@ if (ES_TV){
 }
 
 let rz; addEventListener('resize', () => { ajustarBarra(); clearTimeout(rz); rz = setTimeout(render, 150); });
+// v60 (Daniela, tema 2, 30-dic-2026: «las fichas se ven cortadas»): la letra Inter Tight llega de Google DESPUÉS del
+// primer empaquetado y cambia el alto de cada ficha; como nadie volvía a medir, las más largas quedaban cortadas abajo.
+// Al terminar de cargar cualquier tipografía se vuelve a empaquetar.
+if (document.fonts){
+  document.fonts.ready.then(() => requestAnimationFrame(empaquetar));
+  document.fonts.addEventListener('loadingdone', () => requestAnimationFrame(empaquetar));
+}
 // Se mira cada segundo pero solo se escribe cuando cambia el minuto: así la
 // fecha pasa sola la medianoche en una pantalla que lleva días abierta, sin
 // tocar el DOM 86.400 veces al día.
@@ -2624,7 +2658,7 @@ function reloj(){
     requestAnimationFrame(empaquetar);
   }
   const anv = nav && esAnoNuevo();
-  if (document.body.classList.contains('anonuevo') !== anv) document.body.classList.toggle('anonuevo', anv);
+  if (document.body.classList.contains('anonuevo') !== anv){ document.body.classList.toggle('anonuevo', anv); requestAnimationFrame(empaquetar); }
   if (anv) pintarAnoNuevo();
   const hm = horaMinuto();
   if (hm === ultimoMinuto) return;
