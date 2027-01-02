@@ -882,3 +882,16 @@ número (`PINS.svg(..., {unidad:true})`); la chica del TV no, porque no se leer�
 insignias abajo del número si es 1 mes o 1 año». La v58 había puesto «AÑO/AÑOS» solo en los escudos; un «1» en una medalla
 no se distinguía de un «1» en un escudo. `insigniaHTML` usa `{unidad:'chica'}` en todos los niveles; en las medallas
 (t=0) la palabra va en blanco porque no tienen el degradado `v`. Revisado en render de 1, 3, 6, 9 meses y 1, 2, 3, 5, 8 años.
+
+**01-01-2027 — v65: verano en la costanera de Puerto Varas.** Pedido de Daniela (1-ene): «temática de enero, verano,
+outdoor y Patagonia Fit & Rehab». Eligió entre cuatro propuestas la de día en el lago y pidió redibujar los volcanes,
+dejar solo volcanes, lago y costanera (sin casas) y mejorar personas y muelle. Cabecera del TV (`.ver`, SVG fijo, ids
+`vr-*`): cielo con sol, nubes y gaviotas; Osorno nevado y Calbuco; lago Llanquihue con veleros, SUP y kayaks; costanera
+con baranda, faroles, bancas, muelle con un pescador, y gente trotando, en bici y paseando a su perro. Lentes de sol
+sobre la montaña del logo (`.lentes`, como el gorro de Navidad). Hora y fecha en azul oscuro sobre el cielo claro.
+`esVerano()`: del **7 de enero al último día de febrero** (hora de Puerto Varas), se apaga sola el 1 de marzo;
+`CONFIG.verano = true/false` la fuerza, y la temporada navideña (`esNavidad`, hasta el 6-ene) siempre manda. Con
+`compacta` (10 personas o más) la cabecera baja a 84 px: sin sol ni nubes (`.v-alto`), volcanes a escala .45 y hora
+en blanco sobre el lago. Solo en el TV; el computador de control no cambia. Verificado en Chromium con reloj simulado
+(5-ene sigue Año Nuevo; 7-ene y 28-feb verano; 1-mar pantalla normal; 12 fichas compacta): cero fichas cortadas.
+
