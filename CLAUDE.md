@@ -895,3 +895,7 @@ sobre la montaña del logo (`.lentes`, como el gorro de Navidad). Hora y fecha e
 en blanco sobre el lago. Solo en el TV; el computador de control no cambia. Verificado en Chromium con reloj simulado
 (5-ene sigue Año Nuevo; 7-ene y 28-feb verano; 1-mar pantalla normal; 12 fichas compacta): cero fichas cortadas.
 
+**01-01-2027 — v66: el verano parte el 2 de enero.** Daniela: «¿por qué Año Nuevo sigue hasta el 6?». La temporada
+navideña (`esNavidad`) y Año Nuevo (`esAnoNuevo`) ahora terminan el **1 de enero**, y `esVerano` parte el **2 de enero**
+(hasta el último día de febrero). Verificado con reloj simulado: 1-ene Año Nuevo, 2-ene verano.
+
